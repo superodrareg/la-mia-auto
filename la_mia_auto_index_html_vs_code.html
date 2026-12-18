@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="it" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="La Mia Auto">
+    <meta name="theme-color" content="#0a0b10">
+    <!-- Manifest PWA e Icona SVG integrati (pronti per GitHub Pages) -->
+    <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22La%20Mia%20Auto%20-%20Celica%20T23%22%2C%22short_name%22%3A%22Celica%20T23%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a0b10%22%2C%22theme_color%22%3A%22%23ff1e42%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%2520192%2520192'%253E%253Crect%2520width%3D'192'%2520height%3D'192'%2520rx%3D'40'%2520fill%3D'%25230a0b10'%2F%253E%253Cpath%2520d%3D'M32%2520118c14-26%252040-44%252072-44%252028%25200%252048%252014%252056%252026l-10%252018H32z'%2520fill%3D'none'%2520stroke%3D'%252300f0ff'%2520stroke-width%3D'8'%2F%253E%253Ctext%2520x%3D'96'%2520y%3D'152'%2520text-anchor%3D'middle'%2520fill%3D'%2523ff1e42'%2520font-family%3D'Arial'%2520font-weight%3D'bold'%2520font-size%3D'32'%253ET23%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230a0b10'/%3E%3Cpath d='M32 118c14-26 40-44 72-44 28 0 48 14 56 26l-10 18H32z' fill='none' stroke='%2300f0ff' stroke-width='8'/%3E%3Ctext x='96' y='152' text-anchor='middle' fill='%23ff1e42' font-family='Arial' font-weight='bold' font-size='32'%3ET23%3C/text%3E%3C/svg%3E">
+    <title>La Mia Auto - Gestione Veicolo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        display: ['Orbitron', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        // Scala cromatica JDM Cyberpunk per Toyota Celica T23 grigia
+                        brand: {
+                            50: '#f5f6f7',
+                            100: '#e5e7ea',
+                            500: '#6b7280',
+                            600: '#4b5563',
+                            700: '#374151',
+                        },
+                        celica: {
+                            accent: '#ff1e42',
+                            accentDark: '#c8102e',
+                            cyan: '#00f0ff',
+                            silver: '#a8b0ba',
+                            gunmetal: '#2c313c',
+                            graphite: '#161922',
+                            carbon: '#0a0b10',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Font: Inter + Orbitron (JDM / Cyberpunk Display) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js per i grafici -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        /* Stili personalizzati JDM Cyberpunk */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1, h2, h3, .font-jdm {
+            font-family: 'Orbitron', 'Inter', sans-serif;
+            letter-spacing: 0.03em;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(255, 30, 66, 0.06);
+        }
+        .dark .card-shadow {
+            box-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.65),
+                        0 0 0 1px rgba(0, 240, 255, 0.14),
+                        inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+        }
+        .neon-border-red {
+            box-shadow: 0 0 18px rgba(255, 30, 66, 0.35), inset 0 0 12px rgba(255, 30, 66, 0.12);
+        }
+        .neon-text-cyan {
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+        }
+        .neon-text-red {
+            text-shadow: 0 0 10px rgba(255, 30, 66, 0.65);
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 0.6;
+        }
+        /* Sfondo personalizzato Toyota Celica T23 JDM Cyberpunk */
+        #celica-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            pointer-events: none;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0.20;
+            transition: opacity 0.3s ease;
+        }
+        .dark #celica-bg {
+            opacity: 0.30;
+        }
+        #celica-bg-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at 85% 15%, rgba(0, 240, 255, 0.10), transparent 40%),
+                radial-gradient(circle at 15% 85%, rgba(255, 30, 66, 0.10), transparent 45%),
+                linear-gradient(180deg, rgba(244, 244, 245, 0.78) 0%, rgba(244, 244, 245, 0.90) 100%);
+        }
+        .dark #celica-bg-overlay {
+            background:
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0, 240, 255, 0.025) 0px,
+                    rgba(0, 240, 255, 0.025) 1px,
+                    transparent 1px,
+                    transparent 3px
+                ),
+                radial-gradient(circle at 85% 12%, rgba(0, 240, 255, 0.16), transparent 42%),
+                radial-gradient(circle at 12% 88%, rgba(255, 30, 66, 0.18), transparent 45%),
+                linear-gradient(180deg, rgba(10, 11, 16, 0.68) 0%, rgba(10, 11, 16, 0.90) 100%);
+        }
+    </style>
+</head>
+<body class="bg-zinc-100 text-zinc-900 dark:bg-[#0a0b10] dark:text-zinc-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Sfondo Toyota Celica T23 (SVG JDM Cyberpunk di default o foto caricata dall'utente) -->
+    <div id="celica-bg"></div>
+    <div id="celica-bg-overlay"></div>
+
+    <!-- Contenitore Notifiche (Toast) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Header Superiore -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-[#0f121a]/90 backdrop-blur-md border-b border-zinc-200 dark:border-cyan-500/25">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Logo e Nome App -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2c313c] via-[#161922] to-[#0a0b10] border border-[#ff1e42]/60 flex items-center justify-center text-[#00f0ff] neon-border-red">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11M5 11h14M5 11a2 2 0 00-2 2v4a1 1 0 001 1h1.5a1.5 1.5 0 001.5-1.5V16h10v.5a1.5 1.5 0 001.5 1.5H20a1 1 0 001-1v-4a2 2 0 00-2-2" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-wider leading-none uppercase dark:text-white">La Mia Auto <span class="text-[#ff1e42] text-xs font-semibold align-middle">T23</span></h1>
+                    <p id="header-vehicle-subtitle" class="text-xs text-slate-500 dark:text-cyan-400/80 mt-0.5 truncate max-w-[160px] sm:max-w-xs">Caricamento...</p>
+                </div>
+            </div>
+
+            <!-- Azioni Header -->
+            <div class="flex items-center gap-2">
+                <button onclick="openModal('refuel')" class="hidden sm:inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-3.5 py-2 rounded-xl transition shadow-sm shadow-red-600/20">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    Rifornimento
+                </button>
+                <button onclick="openModal('maintenance')" class="hidden md:inline-flex items-center gap-1.5 bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-700 dark:hover:bg-zinc-600 text-zinc-800 dark:text-zinc-100 text-sm font-medium px-3.5 py-2 rounded-xl transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+                    Spesa
+                </button>
+
+                <!-- Toggle Tema Chiaro / Scuro -->
+                <button id="theme-toggle" onclick="toggleTheme()" aria-label="Cambia tema" class="p-2.5 rounded-xl bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-700 dark:hover:bg-zinc-600 text-zinc-700 dark:text-zinc-200 transition">
+                    <svg id="theme-icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    <svg id="theme-icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Layout Principale con Navigazione -->
+    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1 pb-24 md:pb-10">
+        <!-- Barra di Navigazione Desktop (Tab) -->
+        <nav class="hidden md:flex items-center gap-1 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow mb-6 w-fit">
+            <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition">Dashboard</button>
+            <button data-tab="refuels" onclick="switchTab('refuels')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition">Rifornimenti</button>
+            <button data-tab="maintenance" onclick="switchTab('maintenance')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition">Manutenzione e Spese</button>
+            <button data-tab="deadlines" onclick="switchTab('deadlines')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition">Scadenze</button>
+            <button data-tab="mods" onclick="switchTab('mods')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition">Build List JDM</button>
+            <button data-tab="obd" onclick="switchTab('obd')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition">Diagnostica OBD</button>
+            <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition">Impostazioni</button>
+        </nav>
+
+        <!-- ==================== SEZIONE 1: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="tab-content fade-in space-y-6">
+            <div class="bg-gradient-to-br from-[#242834] via-[#151822] to-[#090a0f] border border-[#ff1e42]/40 rounded-3xl p-6 sm:p-8 text-white neon-border-red relative overflow-hidden">
+                <div class="absolute -right-12 -top-12 w-56 h-56 bg-[#00f0ff]/15 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -left-10 -bottom-10 w-48 h-48 bg-[#ff1e42]/20 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <span id="dash-vehicle-plate" class="inline-flex items-center bg-black/40 backdrop-blur-sm border border-[#00f0ff]/50 text-[#00f0ff] px-3 py-1 rounded-lg text-xs font-mono font-bold tracking-widest uppercase neon-text-cyan">GH 482 KL</span>
+                            <span id="dash-vehicle-fuel" class="inline-flex items-center bg-[#ff1e42]/20 border border-[#ff1e42]/50 px-2.5 py-1 rounded-lg text-xs font-medium text-red-100">Ibrida (Benzina)</span>
+                            <span id="dash-vehicle-year" class="inline-flex items-center bg-white/10 border border-white/15 px-2.5 py-1 rounded-lg text-xs font-medium">2021</span>
+                        </div>
+                        <h2 id="dash-vehicle-name" class="text-2xl sm:text-3xl font-bold mt-3 tracking-wide uppercase">Volkswagen Golf 8</h2>
+                        <p id="dash-vehicle-brand-model" class="text-zinc-300 text-sm mt-0.5">1.0 eTSI Style</p>
+                    </div>
+                    <div class="flex flex-col sm:items-end">
+                        <span class="text-xs text-[#00f0ff]/80 uppercase tracking-widest font-medium">Chilometraggio Attuale</span>
+                        <div class="flex items-baseline gap-1.5 mt-1">
+                            <span id="dash-odometer" class="font-jdm text-3xl sm:text-4xl font-bold tracking-tight tabular-nums neon-text-cyan">45.280</span>
+                            <span class="text-zinc-300 font-medium">km</span>
+                        </div>
+                        <button onclick="switchTab('settings')" class="mt-3 text-xs text-[#ff1e42] hover:text-red-300 underline underline-offset-4 transition">Modifica dati veicolo</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Media Consumo</span>
+                    <div class="mt-3 flex items-baseline gap-1.5">
+                        <span id="dash-avg-consumption" class="text-2xl font-bold tabular-nums">--</span>
+                        <span class="text-sm text-slate-500 dark:text-slate-400 font-medium">km/l</span>
+                    </div>
+                    <p id="dash-avg-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Calcolata sugli ultimi rifornimenti</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Spesa Totale <span class="current-year-label"></span></span>
+                    <div class="mt-3 flex items-baseline gap-1">
+                        <span id="dash-year-total" class="text-2xl font-bold tabular-nums">€ 0,00</span>
+                    </div>
+                    <p id="dash-year-breakdown" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Carburante + Manutenzione</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Carburante <span class="current-year-label"></span></span>
+                    <div class="mt-3 flex items-baseline gap-1">
+                        <span id="dash-fuel-year" class="text-2xl font-bold tabular-nums">€ 0,00</span>
+                    </div>
+                    <p id="dash-liters-year" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 litri totali</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Prossima Scadenza</span>
+                    <div class="mt-3">
+                        <span id="dash-next-deadline-title" class="text-lg font-bold block truncate">--</span>
+                        <span id="dash-next-deadline-date" class="text-xs font-medium text-slate-500 dark:text-slate-400">Nessuna scadenza</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stato Tagliando a Km + Costo al km -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow flex flex-col justify-between gap-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Stato Tagliando a Km</span>
+                            <p id="dash-service-status" class="text-sm font-semibold mt-0.5">Calcolo in corso...</p>
+                        </div>
+                        <span id="dash-service-pct" class="text-xs font-jdm font-bold text-[#00f0ff] neon-text-cyan">0%</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div id="dash-service-bar" class="h-full bg-gradient-to-r from-[#00f0ff] to-[#ff1e42] rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <span id="dash-service-last">Ultimo: -- km</span>
+                        <span id="dash-service-next">Prossimo: -- km</span>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow flex flex-col justify-center">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Costo Medio al km</span>
+                    <div class="mt-2 flex items-baseline gap-1.5">
+                        <span id="dash-cost-per-km" class="text-3xl font-jdm font-bold tabular-nums text-[#ff1e42] neon-text-red">--</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">€/km</span>
+                    </div>
+                    <p id="dash-cost-per-km-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Carburante + manutenzione registrata</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold">Scadenze e Promemoria</h3>
+                        <button onclick="switchTab('deadlines')" class="text-xs font-medium text-red-600 dark:text-red-400 hover:underline">Gestisci tutte</button>
+                    </div>
+                    <div id="dash-deadlines-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 card-shadow flex flex-col">
+                    <h3 class="text-base font-bold mb-4">Attività Recenti</h3>
+                    <div id="dash-recent-activity" class="space-y-3 flex-1"></div>
+                    <div class="grid grid-cols-2 gap-2 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="openModal('refuel')" class="bg-red-50 hover:bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-300 text-xs font-semibold py-2.5 px-3 rounded-xl transition">+ Rifornimento</button>
+                        <button onclick="openModal('maintenance')" class="bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-700 text-zinc-800 dark:text-zinc-100 text-xs font-semibold py-2.5 px-3 rounded-xl transition">+ Manutenzione</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SEZIONE 2: RIFORNIMENTI ==================== -->
+        <section id="tab-refuels" class="tab-content hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold tracking-tight">Rifornimenti e Consumi</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Monitora la resa in km/l e l'andamento delle spese carburante.</p>
+                </div>
+                <button onclick="openModal('refuel')" class="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">+ Nuovo Rifornimento</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <h3 class="text-sm font-bold mb-3">Andamento Consumo (km/l)</h3>
+                    <div class="h-60"><canvas id="chart-consumption"></canvas></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <h3 class="text-sm font-bold mb-3">Costo Rifornimenti (€)</h3>
+                    <div class="h-60"><canvas id="chart-fuel-cost"></canvas></div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 card-shadow overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <tr>
+                                <th class="px-5 py-3.5 font-semibold">Data</th>
+                                <th class="px-5 py-3.5 font-semibold">Km</th>
+                                <th class="px-5 py-3.5 font-semibold">Litri</th>
+                                <th class="px-5 py-3.5 font-semibold">€/L</th>
+                                <th class="px-5 py-3.5 font-semibold">Totale</th>
+                                <th class="px-5 py-3.5 font-semibold">Resa</th>
+                                <th class="px-5 py-3.5 font-semibold">Note</th>
+                                <th class="px-5 py-3.5 font-semibold text-right">Azioni</th>
+                            </tr>
+                        </thead>
+                        <tbody id="refuels-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SEZIONE 3: MANUTENZIONE E SPESE ==================== -->
+        <section id="tab-maintenance" class="tab-content hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold tracking-tight">Manutenzione e Spese</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Storico interventi, tagliandi, gomme, assicurazione e bollo.</p>
+                </div>
+                <button onclick="openModal('maintenance')" class="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">+ Nuova Spesa</button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div id="maintenance-filters" class="flex flex-wrap gap-2"></div>
+                <div class="text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-2 rounded-xl card-shadow">
+                    Totale filtrato: <span id="maintenance-total" class="text-blue-600 dark:text-blue-400 tabular-nums">€ 0,00</span>
+                </div>
+            </div>
+
+            <div id="maintenance-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ==================== SEZIONE 4: SCADENZE ==================== -->
+        <section id="tab-deadlines" class="tab-content hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold tracking-tight">Scadenze e Promemoria</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Non dimenticare bollo, assicurazione, revisione e tagliando.</p>
+                </div>
+                <button onclick="openModal('deadline')" class="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">+ Nuova Scadenza</button>
+            </div>
+
+            <div id="deadlines-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ==================== SEZIONE 4.5: BUILD LIST JDM ==================== -->
+        <section id="tab-mods" class="tab-content hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold tracking-tight">Build List JDM <span class="text-[#ff1e42]">//</span> Celica T23</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Tieni traccia di scarico, assetto, cerchi, filtri, mappatura e altri upgrade.</p>
+                </div>
+                <button onclick="openModal('mod')" class="inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">+ Nuova Modifica</button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-2.5 rounded-xl card-shadow">
+                    Totale investito nel progetto: <span id="mods-total" class="text-[#00f0ff] neon-text-cyan font-jdm tabular-nums ml-1">€ 0,00</span>
+                </div>
+                <span id="mods-count" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 modifiche</span>
+            </div>
+
+            <div id="mods-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ==================== SEZIONE 5: DIAGNOSTICA OBD ==================== -->
+        <section id="tab-obd" class="tab-content hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold tracking-tight">Diagnostica OBD-II</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Collega un adattatore ELM327 BLE, testa con il simulatore live o importa log CSV.</p>
+                </div>
+                <span id="obd-status-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 w-fit">
+                    <span id="obd-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="obd-status-text">Disconnesso</span>
+                </span>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow space-y-4">
+                <div id="obd-bt-warning" class="hidden rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 p-3.5 text-xs text-amber-800 dark:text-amber-200">
+                    Il tuo browser non supporta la <strong>Web Bluetooth API</strong> (ad es. Safari su iOS). Puoi comunque usare la <strong>Modalità Simulazione Live</strong>, inserire codici errore manualmente o importare file <strong>CSV</strong>.
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button id="btn-obd-connect" onclick="toggleOBDBluetooth()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">
+                        <span id="btn-obd-connect-label">Connetti ELM327 (BLE)</span>
+                    </button>
+                    <button id="btn-obd-sim" onclick="toggleOBDSimulation()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">
+                        <span id="btn-obd-sim-label">Modalità Simulazione Live</span>
+                    </button>
+                    <button onclick="saveOBDSnapshot()" class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-medium px-4 py-2.5 rounded-xl transition">Salva Istantanea</button>
+                    <label class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-medium px-4 py-2.5 rounded-xl transition cursor-pointer ml-auto">
+                        Importa CSV
+                        <input type="file" accept=".csv,text/csv" onchange="importOBDCsv(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <div class="flex justify-between"><span class="text-xs font-semibold uppercase text-slate-500">Giri Motore (RPM)</span><span class="text-[11px] font-mono text-slate-400">010C</span></div>
+                    <div class="mt-2 flex items-baseline gap-1.5"><span id="obd-val-rpm" class="text-3xl font-bold tabular-nums">0</span><span class="text-xs text-slate-500">rpm</span></div>
+                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full mt-3 overflow-hidden"><div id="obd-bar-rpm" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <div class="flex justify-between"><span class="text-xs font-semibold uppercase text-slate-500">Velocità</span><span class="text-[11px] font-mono text-slate-400">010D</span></div>
+                    <div class="mt-2 flex items-baseline gap-1.5"><span id="obd-val-speed" class="text-3xl font-bold tabular-nums">0</span><span class="text-xs text-slate-500">km/h</span></div>
+                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full mt-3 overflow-hidden"><div id="obd-bar-speed" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <div class="flex justify-between"><span class="text-xs font-semibold uppercase text-slate-500">Temp. Refrigerante</span><span class="text-[11px] font-mono text-slate-400">0105</span></div>
+                    <div class="mt-2 flex items-baseline gap-1.5"><span id="obd-val-coolant" class="text-3xl font-bold tabular-nums">--</span><span class="text-xs text-slate-500">°C</span></div>
+                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full mt-3 overflow-hidden"><div id="obd-bar-coolant" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <div class="flex justify-between"><span class="text-xs font-semibold uppercase text-slate-500">Tensione Batteria</span><span class="text-[11px] font-mono text-slate-400">0142</span></div>
+                    <div class="mt-2 flex items-baseline gap-1.5"><span id="obd-val-voltage" class="text-3xl font-bold tabular-nums">--</span><span class="text-xs text-slate-500">V</span></div>
+                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full mt-3 overflow-hidden"><div id="obd-bar-voltage" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <div class="flex justify-between"><span class="text-xs font-semibold uppercase text-slate-500">Carico Motore</span><span class="text-[11px] font-mono text-slate-400">0104</span></div>
+                    <div class="mt-2 flex items-baseline gap-1.5"><span id="obd-val-load" class="text-3xl font-bold tabular-nums">0</span><span class="text-xs text-slate-500">%</span></div>
+                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full mt-3 overflow-hidden"><div id="obd-bar-load" class="h-full bg-purple-500 rounded-full transition-all duration-300" style="width: 0%"></div></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow">
+                    <div class="flex justify-between"><span class="text-xs font-semibold uppercase text-slate-500">Livello Carburante</span><span class="text-[11px] font-mono text-slate-400">012F</span></div>
+                    <div class="mt-2 flex items-baseline gap-1.5"><span id="obd-val-fuel" class="text-3xl font-bold tabular-nums">--</span><span class="text-xs text-slate-500">%</span></div>
+                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full mt-3 overflow-hidden"><div id="obd-bar-fuel" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 card-shadow flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-bold">Codici Errore (DTC)</h3>
+                        <button onclick="openModal('dtc')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition">+ Aggiungi DTC</button>
+                    </div>
+                    <div id="obd-dtc-list" class="space-y-3"></div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 card-shadow flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-bold">Storico Letture e CSV</h3>
+                        <span id="obd-logs-count" class="text-xs text-slate-400">0 voci</span>
+                    </div>
+                    <div id="obd-logs-list" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SEZIONE 6: IMPOSTAZIONI ==================== -->
+        <section id="tab-settings" class="tab-content hidden fade-in space-y-6 max-w-4xl">
+            <div>
+                <h2 class="text-xl font-bold tracking-tight">Impostazioni Veicolo e Dati</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Aggiorna le informazioni dell'auto o gestisci il backup locale in JSON.</p>
+            </div>
+
+            <form id="settings-form" onsubmit="saveSettings(event)" class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 card-shadow space-y-5">
+                <h3 class="text-base font-bold pb-3 border-b border-slate-100 dark:border-slate-800">Profilo Veicolo</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nome personalizzato</label>
+                        <input type="text" id="set-name" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Targa</label>
+                        <input type="text" id="set-plate" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm uppercase font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Marca</label>
+                        <input type="text" id="set-brand" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Modello / Versione</label>
+                        <input type="text" id="set-model" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Anno di immatricolazione</label>
+                        <input type="number" id="set-year" min="1950" max="2030" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Tipo di carburante</label>
+                        <select id="set-fuel" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm">
+                            <option value="Benzina">Benzina</option>
+                            <option value="Diesel">Diesel</option>
+                            <option value="Ibrida (Benzina)">Ibrida (Benzina)</option>
+                            <option value="Ibrida (Diesel)">Ibrida (Diesel)</option>
+                            <option value="GPL">GPL</option>
+                            <option value="Metano">Metano</option>
+                            <option value="Elettrica">Elettrica</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Chilometraggio attuale (km)</label>
+                        <input type="number" id="set-odometer" min="0" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Ultimo tagliando (km)</label>
+                        <input type="number" id="set-last-service" min="0" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Intervallo tagliando (km)</label>
+                        <input type="number" id="set-service-interval" min="1000" step="500" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm">
+                    </div>
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-6 py-2.5 rounded-xl transition">Salva Impostazioni</button>
+                </div>
+            </form>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 card-shadow space-y-4">
+                <h3 class="text-base font-bold pb-3 border-b border-slate-100 dark:border-slate-800">Sfondo Personalizzato (Celica)</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Al momento è attiva la silhouette <strong>Toyota Celica T23</strong>. Puoi anche caricare una foto reale della tua auto dal dispositivo.</p>
+                <div class="flex flex-wrap gap-3 pt-1">
+                    <label class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition cursor-pointer">
+                        Carica foto Celica
+                        <input type="file" accept="image/*" onchange="uploadCelicaBackground(event)" class="hidden">
+                    </label>
+                    <button type="button" onclick="resetCelicaBackground()" class="inline-flex items-center gap-2 bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-700 dark:hover:bg-zinc-600 text-sm font-medium px-4 py-2.5 rounded-xl transition">
+                        Ripristina silhouette T23
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 card-shadow space-y-4">
+                <h3 class="text-base font-bold pb-3 border-b border-slate-100 dark:border-slate-800">Backup e Gestione Dati</h3>
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <button onclick="exportData()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition">Esporta Dati (JSON)</button>
+                    <label class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-sm font-medium px-4 py-2.5 rounded-xl transition cursor-pointer">
+                        Importa Dati (JSON)
+                        <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="hidden">
+                    </label>
+                    <button onclick="openConfirmReset()" class="inline-flex items-center gap-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-sm font-medium px-4 py-2.5 rounded-xl transition ml-auto">Ripristina Dati di Esempio</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Barra di Navigazione Inferiore (Mobile) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-2 flex items-center justify-around">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium">Home</button>
+        <button data-tab="refuels" onclick="switchTab('refuels')" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium">Pieni</button>
+        <button data-tab="maintenance" onclick="switchTab('maintenance')" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium">Spese</button>
+        <button data-tab="deadlines" onclick="switchTab('deadlines')" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium">Scadenze</button>
+        <button data-tab="mods" onclick="switchTab('mods')" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium">Build</button>
+        <button data-tab="obd" onclick="switchTab('obd')" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium">OBD</button>
+        <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium">Auto</button>
+    </nav>
+
+    <!-- MODALE RIFORNIMENTO -->
+    <div id="modal-refuel" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-base font-bold">Nuovo Rifornimento</h3>
+                <button onclick="closeModal('refuel')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+            </div>
+            <form onsubmit="saveRefuel(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold mb-1">Data</label><input type="date" id="ref-date" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Chilometri (km)</label><input type="number" id="ref-odo" required min="0" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div><label class="block text-xs font-semibold mb-1">Litri</label><input type="number" step="0.01" id="ref-liters" oninput="calcRefuel('liters')" required min="0.1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">€/Litro</label><input type="number" step="0.001" id="ref-price" oninput="calcRefuel('price')" required min="0.01" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Totale (€)</label><input type="number" step="0.01" id="ref-total" oninput="calcRefuel('total')" required min="0.1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Note / Distributore</label><input type="text" id="ref-notes" placeholder="Es. Eni, Q8, Self..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('refuel')" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE MANUTENZIONE -->
+    <div id="modal-maintenance" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-base font-bold">Nuova Manutenzione / Spesa</h3>
+                <button onclick="closeModal('maintenance')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+            </div>
+            <form onsubmit="saveMaintenance(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Categoria</label>
+                    <select id="mnt-category" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm">
+                        <option value="Tagliando">Tagliando</option>
+                        <option value="Gomme">Gomme</option>
+                        <option value="Freni">Freni</option>
+                        <option value="Lavaggio">Lavaggio</option>
+                        <option value="Bollo">Bollo</option>
+                        <option value="Assicurazione">Assicurazione</option>
+                        <option value="Riparazione">Riparazione</option>
+                        <option value="Altro">Altro</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold mb-1">Data</label><input type="date" id="mnt-date" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Chilometri (km)</label><input type="number" id="mnt-odo" required min="0" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Costo Totale (€)</label><input type="number" step="0.01" id="mnt-cost" required min="0" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Officina / Descrizione / Note</label><textarea id="mnt-notes" rows="2" placeholder="Es. Cambio olio e filtri..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></textarea></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('maintenance')" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE SCADENZA -->
+    <div id="modal-deadline" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="modal-deadline-title" class="text-base font-bold">Nuova Scadenza</h3>
+                <button onclick="closeModal('deadline')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+            </div>
+            <form onsubmit="saveDeadline(event)" class="p-6 space-y-4">
+                <input type="hidden" id="dl-id">
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Titolo scadenza</label>
+                    <input type="text" id="dl-title" required placeholder="Es. Bollo Auto, Revisione, RCA..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Data di scadenza</label>
+                    <input type="date" id="dl-date" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Note (opzionale)</label>
+                    <textarea id="dl-notes" rows="2" placeholder="Es. Rinnovo polizza, officina..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('deadline')" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE BUILD LIST MOD -->
+    <div id="modal-mod" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-base font-bold">Nuova Modifica JDM</h3>
+                <button onclick="closeModal('mod')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+            </div>
+            <form onsubmit="saveMod(event)" class="p-6 space-y-4">
+                <div><label class="block text-xs font-semibold mb-1">Nome componente / upgrade</label><input type="text" id="mod-name" required placeholder="Es. Scarico terminale Inox" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Categoria</label>
+                        <select id="mod-category" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm">
+                            <option value="Motore / Aspirazione">Motore / Aspirazione</option>
+                            <option value="Scarico">Scarico</option>
+                            <option value="Assetto">Assetto</option>
+                            <option value="Cerchi / Gomme">Cerchi / Gomme</option>
+                            <option value="Estetica / Aero">Estetica / Aero</option>
+                            <option value="Interni">Interni</option>
+                            <option value="Freni">Freni</option>
+                            <option value="Mappatura">Mappatura</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Stato</label>
+                        <select id="mod-status" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm">
+                            <option value="Installato">Installato</option>
+                            <option value="In programma">In programma</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold mb-1">Data</label><input type="date" id="mod-date" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Costo (€)</label><input type="number" step="0.01" min="0" id="mod-cost" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Note / Brand</label><textarea id="mod-notes" rows="2" placeholder="Es. K&N, BC Racing, OZ Ultraleggera..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></textarea></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('mod')" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-red-600 text-white">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE DTC -->
+    <div id="modal-dtc" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-base font-bold">Nuovo Codice Errore (DTC)</h3>
+                <button onclick="closeModal('dtc')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+            </div>
+            <form onsubmit="saveDTC(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold mb-1">Codice (es. P0300)</label><input type="text" id="dtc-code" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-mono uppercase"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Data</label><input type="date" id="dtc-date" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Stato</label>
+                    <select id="dtc-status" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm">
+                        <option value="Attivo">Attivo</option>
+                        <option value="Risolto">Risolto</option>
+                    </select>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Descrizione / Note</label><textarea id="dtc-desc" rows="2" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></textarea></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('dtc')" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE CONFERMA RESET -->
+    <div id="modal-confirm-reset" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm border border-slate-200 dark:border-slate-800 shadow-2xl p-6 fade-in">
+            <h3 class="text-base font-bold">Ripristinare i dati di esempio?</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Tutti i dati attuali verranno sostituiti con quelli dimostrativi.</p>
+            <div class="flex justify-end gap-2 mt-5">
+                <button onclick="closeModal('confirm-reset')" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800">Annulla</button>
+                <button onclick="resetToDemoData()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white">Ripristina</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'la_mia_auto_data_v1';
+        const THEME_KEY = 'la_mia_auto_theme';
+        const BG_KEY = 'la_mia_auto_celica_bg';
+        const DEFAULT_CELICA_BG = "url('data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1600 900%22%3E%3Cdefs%3E%3ClinearGradient id=%22bg%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%23090a0f%22/%3E%3Cstop offset=%2255%25%22 stop-color=%22%23151822%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%23241118%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22neon%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%220%22%3E%3Cstop offset=%220%25%22 stop-color=%22%2300f0ff%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%23ff1e42%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%221600%22 height=%22900%22 fill=%22url(%23bg)%22/%3E%3Cg stroke=%22%2300f0ff%22 stroke-width=%221%22 opacity=%220.18%22%3E%3Cpath d=%22M0 640 L1600 640 M0 690 L1600 690 M0 755 L1600 755 M0 835 L1600 835%22/%3E%3Cpath d=%22M800 620 L100 900 M800 620 L450 900 M800 620 L800 900 M800 620 L1150 900 M800 620 L1500 900%22/%3E%3C/g%3E%3Cg fill=%22none%22 stroke=%22url(%23neon)%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%220.9%22%3E%3Cpath d=%22M180 610 C220 570, 290 540, 410 515 C520 455, 650 405, 820 398 C980 392, 1130 438, 1260 500 L1390 520 C1420 525, 1435 555, 1425 588 L1395 612 L1235 615 M985 615 L555 615 M315 615 L205 615 C185 615, 172 612, 180 610 Z%22/%3E%3Cpath d=%22M520 508 C610 455, 730 422, 855 418 C975 414, 1085 450, 1175 498 L520 508 Z%22 stroke-width=%223.5%22/%3E%3Cpath d=%22M1260 500 L1305 455 L1390 450 L1360 512%22 stroke-width=%223.5%22/%3E%3Ccircle cx=%22435%22 cy=%22615%22 r=%2276%22 stroke-width=%226%22/%3E%3Ccircle cx=%22435%22 cy=%22615%22 r=%2246%22 stroke-width=%223%22/%3E%3Ccircle cx=%221110%22 cy=%22615%22 r=%2276%22 stroke-width=%226%22/%3E%3Ccircle cx=%221110%22 cy=%22615%22 r=%2246%22 stroke-width=%223%22/%3E%3C/g%3E%3Ctext x=%22800%22 y=%22770%22 text-anchor=%22middle%22 fill=%22%23ff1e42%22 font-family=%22Orbitron, Arial, sans-serif%22 font-size=%2250%22 font-weight=%22700%22 letter-spacing=%2218%22 opacity=%220.65%22%3ECELICA T23%3C/text%3E%3Ctext x=%22800%22 y=%22820%22 text-anchor=%22middle%22 fill=%22%2300f0ff%22 font-family=%22Inter, Arial, sans-serif%22 font-size=%2222%22 letter-spacing=%2212%22 opacity=%220.55%22%3E%E3%82%BB%E3%83%AA%E3%82%AB // JDM SPEC%3C/text%3E%3C/svg%3E')";
+        const CATEGORIES = ['Tutte', 'Tagliando', 'Gomme', 'Freni', 'Lavaggio', 'Bollo', 'Assicurazione', 'Riparazione', 'Altro'];
+
+        let currentFilter = 'Tutte';
+        let consumptionChartInstance = null;
+        let fuelCostChartInstance = null;
+        let obdSimTimer = null;
+        let obdBtDevice = null;
+        let obdCurrent = { rpm: 0, speed: 0, coolant: null, voltage: null, load: 0, fuel: null };
+
+        function getDemoData() {
+            const today = new Date();
+            const addDays = (d) => {
+                const res = new Date(today);
+                res.setDate(res.getDate() + d);
+                return res.toISOString().split('T')[0];
+            };
+            return {
+                vehicle: { name: 'Toyota Celica T23', brand: 'Toyota', model: '1.8 16V VVT-i', year: 2002, plate: 'GH 482 KL', fuel: 'Benzina', odometer: 45280, lastServiceOdo: 41500, serviceInterval: 10000 },
+                refuels: [
+                    { id: 'r1', date: addDays(-65), odometer: 43250, liters: 40.5, pricePerLiter: 1.829, total: 74.07, notes: 'Q8 Easy Self' },
+                    { id: 'r2', date: addDays(-45), odometer: 43920, liters: 38.2, pricePerLiter: 1.799, total: 68.72, notes: 'Eni Live' },
+                    { id: 'r3', date: addDays(-25), odometer: 44610, liters: 41.0, pricePerLiter: 1.849, total: 75.81, notes: 'IP Optimo' },
+                    { id: 'r4', date: addDays(-6),  odometer: 45280, liters: 37.8, pricePerLiter: 1.819, total: 68.76, notes: 'Eni Self' }
+                ],
+                maintenance: [
+                    { id: 'm1', category: 'Tagliando', date: addDays(-120), odometer: 41500, cost: 280.00, notes: 'Cambio olio e filtri' },
+                    { id: 'm2', category: 'Assicurazione', date: addDays(-90), odometer: 42300, cost: 495.00, notes: 'Rinnovo annuale RCA' },
+                    { id: 'm3', category: 'Lavaggio', date: addDays(-18), odometer: 44800, cost: 15.00, notes: 'Lavaggio completo' }
+                ],
+                deadlines: [
+                    { id: 'd1', title: 'Bollo Auto', date: addDays(18), notes: 'Pagamento tassa automobilistica' },
+                    { id: 'd2', title: 'Assicurazione RCA', date: addDays(275), notes: 'Rinnovo polizza annuale' },
+                    { id: 'd3', title: 'Revisione Ministeriale', date: addDays(112), notes: 'Centro revisioni autorizzato' }
+                ],
+                obd: {
+                    dtc: [{ id: 'dtc1', code: 'P0420', date: addDays(-3), status: 'Attivo', description: 'Efficienza catalizzatore sotto soglia' }],
+                    logs: [{ id: 'log1', date: addDays(-10), source: 'Simulazione Live', rpm: 820, speed: 0, coolant: 90, voltage: 14.1, load: 18, fuel: 64 }]
+                },
+                mods: [
+                    { id: 'mod1', name: 'Filtro aria sportivo a pannello', category: 'Motore / Aspirazione', status: 'Installato', date: addDays(-60), cost: 75.00, notes: 'K&N lavabile' },
+                    { id: 'mod2', name: 'Assetto coilover regolabile', category: 'Assetto', status: 'In programma', date: addDays(30), cost: 890.00, notes: 'BC Racing BR' }
+                ]
+            };
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.vehicle) return parsed;
+                }
+            } catch (e) { console.warn(e); }
+            const demo = getDemoData();
+            saveData(demo);
+            return demo;
+        }
+
+        let appData = loadData();
+        if (!appData.obd) appData.obd = { dtc: [], logs: [] };
+        if (!Array.isArray(appData.mods)) appData.mods = [];
+        if (appData.vehicle.lastServiceOdo === undefined) appData.vehicle.lastServiceOdo = 41500;
+        if (appData.vehicle.serviceInterval === undefined) appData.vehicle.serviceInterval = 10000;
+
+        function saveData(data = appData) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {
+                showToast('Impossibile salvare i dati', 'error');
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : 'bg-zinc-900 dark:bg-red-600';
+            el.className = `${bg} text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg pointer-events-auto fade-in flex items-center gap-2`;
+            el.innerHTML = `<span>${type === 'error' ? '⚠️' : '✓'}</span><span>${message}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-6px)';
+                el.style.transition = 'all 0.25s ease';
+                setTimeout(() => el.remove(), 250);
+            }, 2800);
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            // Default dark per valorizzare al massimo lo stile JDM Cyberpunk
+            if (saved === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            renderCharts();
+        }
+
+        function initCelicaBackground() {
+            const el = document.getElementById('celica-bg');
+            if (!el) return;
+            const savedBg = localStorage.getItem(BG_KEY);
+            el.style.backgroundImage = savedBg ? `url('${savedBg}')` : DEFAULT_CELICA_BG;
+        }
+
+        function uploadCelicaBackground(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                try {
+                    const dataUrl = evt.target.result;
+                    localStorage.setItem(BG_KEY, dataUrl);
+                    document.getElementById('celica-bg').style.backgroundImage = `url('${dataUrl}')`;
+                    showToast('Foto della tua Celica impostata come sfondo!');
+                } catch {
+                    showToast('Immagine troppo grande per il salvataggio locale', 'error');
+                }
+                e.target.value = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetCelicaBackground() {
+            localStorage.removeItem(BG_KEY);
+            const el = document.getElementById('celica-bg');
+            if (el) el.style.backgroundImage = DEFAULT_CELICA_BG;
+            showToast('Silhouette Celica T23 ripristinata');
+        }
+
+        const fmtEuro = (n) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n || 0);
+        const fmtNum = (n, dec = 0) => new Intl.NumberFormat('it-IT', { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(n || 0);
+        const fmtDate = (iso) => iso ? iso.split('-').reverse().join('/') : '--';
+
+        function getDaysUntil(dateStr) {
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            return Math.round((new Date(dateStr + 'T00:00:00') - today) / 86400000);
+        }
+
+        function getDeadlineStatus(days) {
+            if (days < 0) return { label: 'Scaduto', badge: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' };
+            if (days <= 30) return { label: 'In scadenza', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' };
+            return { label: 'Valido', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' };
+        }
+
+        function getRefuelsWithConsumption() {
+            const sortedAsc = [...appData.refuels].sort((a, b) => a.odometer - b.odometer);
+            return sortedAsc.map((r, i) => {
+                let kmPerL = null;
+                if (i > 0) {
+                    const diff = r.odometer - sortedAsc[i - 1].odometer;
+                    if (diff > 0 && r.liters > 0) kmPerL = diff / r.liters;
+                }
+                return { ...r, kmPerL };
+            });
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const active = document.getElementById(`tab-${tabId}`);
+            if (active) active.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isAct = btn.dataset.tab === tabId;
+                btn.className = isAct
+                    ? 'nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-800 dark:bg-red-600 text-white transition shadow-sm'
+                    : 'nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition';
+            });
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                const isAct = btn.dataset.tab === tabId;
+                btn.className = isAct
+                    ? 'nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-bold text-red-600 dark:text-red-400'
+                    : 'nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400';
+            });
+            if (tabId === 'refuels') setTimeout(renderCharts, 50);
+        }
+
+        function openModal(type, data = null) {
+            const modal = document.getElementById(`modal-${type}`);
+            if (!modal) return;
+            const today = new Date().toISOString().split('T')[0];
+            if (type === 'refuel') {
+                document.getElementById('ref-date').value = today;
+                document.getElementById('ref-odo').value = appData.vehicle.odometer || '';
+            } else if (type === 'maintenance') {
+                document.getElementById('mnt-date').value = today;
+                document.getElementById('mnt-odo').value = appData.vehicle.odometer || '';
+            } else if (type === 'deadline') {
+                document.getElementById('modal-deadline-title').textContent = data ? 'Modifica Scadenza' : 'Nuova Scadenza';
+                document.getElementById('dl-id').value = data ? data.id : '';
+                document.getElementById('dl-title').value = data ? data.title : '';
+                document.getElementById('dl-date').value = data ? data.date : today;
+                document.getElementById('dl-notes').value = data ? (data.notes || '') : '';
+            } else if (type === 'dtc') {
+                document.getElementById('dtc-date').value = today;
+            } else if (type === 'mod') {
+                document.getElementById('mod-date').value = today;
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(type) {
+            const modal = document.getElementById(`modal-${type}`);
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+        }
+        function openConfirmReset() { openModal('confirm-reset'); }
+
+        function calcRefuel(changed) {
+            const lEl = document.getElementById('ref-liters');
+            const pEl = document.getElementById('ref-price');
+            const tEl = document.getElementById('ref-total');
+            const l = parseFloat(lEl.value), p = parseFloat(pEl.value), t = parseFloat(tEl.value);
+            if ((changed === 'liters' || changed === 'price') && l > 0 && p > 0) tEl.value = (l * p).toFixed(2);
+            else if (changed === 'total' && t > 0 && p > 0) lEl.value = (t / p).toFixed(2);
+            else if (changed === 'total' && t > 0 && l > 0) pEl.value = (t / l).toFixed(3);
+        }
+
+        function saveRefuel(e) {
+            e.preventDefault();
+            const odo = parseInt(document.getElementById('ref-odo').value, 10);
+            appData.refuels.push({
+                id: 'r_' + Date.now(),
+                date: document.getElementById('ref-date').value,
+                odometer: odo,
+                liters: parseFloat(document.getElementById('ref-liters').value),
+                pricePerLiter: parseFloat(document.getElementById('ref-price').value),
+                total: parseFloat(document.getElementById('ref-total').value),
+                notes: document.getElementById('ref-notes').value.trim()
+            });
+            if (odo > appData.vehicle.odometer) appData.vehicle.odometer = odo;
+            saveData(); closeModal('refuel'); renderAll(); showToast('Rifornimento salvato!');
+        }
+        function deleteRefuel(id) { appData.refuels = appData.refuels.filter(r => r.id !== id); saveData(); renderAll(); }
+
+        function saveMaintenance(e) {
+            e.preventDefault();
+            const odo = parseInt(document.getElementById('mnt-odo').value, 10);
+            appData.maintenance.push({
+                id: 'm_' + Date.now(),
+                category: document.getElementById('mnt-category').value,
+                date: document.getElementById('mnt-date').value,
+                odometer: odo,
+                cost: parseFloat(document.getElementById('mnt-cost').value),
+                notes: document.getElementById('mnt-notes').value.trim()
+            });
+            if (odo > appData.vehicle.odometer) appData.vehicle.odometer = odo;
+            saveData(); closeModal('maintenance'); renderAll(); showToast('Spesa salvata!');
+        }
+        function deleteMaintenance(id) { appData.maintenance = appData.maintenance.filter(m => m.id !== id); saveData(); renderAll(); }
+
+        function saveDeadline(e) {
+            e.preventDefault();
+            const id = document.getElementById('dl-id').value;
+            const payload = {
+                id: id || ('d_' + Date.now()),
+                title: document.getElementById('dl-title').value.trim(),
+                date: document.getElementById('dl-date').value,
+                notes: document.getElementById('dl-notes').value.trim()
+            };
+            if (id) {
+                const idx = appData.deadlines.findIndex(d => d.id === id);
+                if (idx !== -1) appData.deadlines[idx] = payload;
+            } else appData.deadlines.push(payload);
+            saveData(); closeModal('deadline'); renderAll(); showToast('Scadenza salvata!');
+        }
+        function editDeadline(id) { const d = appData.deadlines.find(x => x.id === id); if (d) openModal('deadline', d); }
+        function deleteDeadline(id) { appData.deadlines = appData.deadlines.filter(d => d.id !== id); saveData(); renderAll(); }
+
+        function saveSettings(e) {
+            e.preventDefault();
+            appData.vehicle = {
+                name: document.getElementById('set-name').value.trim(),
+                brand: document.getElementById('set-brand').value.trim(),
+                model: document.getElementById('set-model').value.trim(),
+                year: parseInt(document.getElementById('set-year').value, 10),
+                plate: document.getElementById('set-plate').value.trim().toUpperCase(),
+                fuel: document.getElementById('set-fuel').value,
+                odometer: parseInt(document.getElementById('set-odometer').value, 10),
+                lastServiceOdo: parseInt(document.getElementById('set-last-service').value, 10) || 0,
+                serviceInterval: parseInt(document.getElementById('set-service-interval').value, 10) || 10000
+            };
+            saveData(); renderAll(); showToast('Dati veicolo salvati!');
+        }
+
+        function exportData() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `la-mia-auto-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click(); URL.revokeObjectURL(url); showToast('Backup esportato!');
+        }
+
+        function importData(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (!parsed.vehicle) throw new Error();
+                    appData = parsed; saveData(); renderAll(); showToast('Dati importati!');
+                } catch { showToast('File JSON non valido', 'error'); }
+                e.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function resetToDemoData() { appData = getDemoData(); saveData(); closeModal('confirm-reset'); renderAll(); showToast('Dati di esempio ripristinati'); }
+
+        function renderAll() {
+            const v = appData.vehicle;
+            const year = new Date().getFullYear().toString();
+            document.querySelectorAll('.current-year-label').forEach(el => el.textContent = year);
+            document.getElementById('header-vehicle-subtitle').textContent = `${v.name} • ${v.plate}`;
+            document.getElementById('dash-vehicle-name').textContent = v.name;
+            document.getElementById('dash-vehicle-brand-model').textContent = `${v.brand} ${v.model}`;
+            document.getElementById('dash-vehicle-plate').textContent = v.plate;
+            document.getElementById('dash-vehicle-fuel').textContent = v.fuel;
+            document.getElementById('dash-vehicle-year').textContent = v.year;
+            document.getElementById('dash-odometer').textContent = fmtNum(v.odometer);
+
+            const refCalc = getRefuelsWithConsumption();
+            const valid = refCalc.filter(r => r.kmPerL !== null);
+            const avg = valid.length ? valid.reduce((a, r) => a + r.kmPerL, 0) / valid.length : null;
+            document.getElementById('dash-avg-consumption').textContent = avg ? fmtNum(avg, 1) : '--';
+
+            const fuelY = appData.refuels.filter(r => r.date && r.date.startsWith(year));
+            const mntY = appData.maintenance.filter(m => m.date && m.date.startsWith(year));
+            const fuelTot = fuelY.reduce((s, r) => s + r.total, 0);
+            const litTot = fuelY.reduce((s, r) => s + r.liters, 0);
+            const mntTot = mntY.reduce((s, m) => s + m.cost, 0);
+            document.getElementById('dash-year-total').textContent = fmtEuro(fuelTot + mntTot);
+            document.getElementById('dash-year-breakdown').textContent = `Manutenzione: ${fmtEuro(mntTot)}`;
+            document.getElementById('dash-fuel-year').textContent = fmtEuro(fuelTot);
+            document.getElementById('dash-liters-year').textContent = `${fmtNum(litTot, 1)} litri totali`;
+
+            // Stato Tagliando a Km
+            const lastSvc = Number(v.lastServiceOdo) || 0;
+            const intervalSvc = Number(v.serviceInterval) || 10000;
+            const nextSvc = lastSvc + intervalSvc;
+            const doneKm = Math.max(0, v.odometer - lastSvc);
+            const remainKm = nextSvc - v.odometer;
+            const pctSvc = Math.max(0, Math.min(100, Math.round((doneKm / intervalSvc) * 100)));
+            document.getElementById('dash-service-bar').style.width = `${pctSvc}%`;
+            document.getElementById('dash-service-pct').textContent = `${pctSvc}%`;
+            document.getElementById('dash-service-last').textContent = `Ultimo: ${fmtNum(lastSvc)} km`;
+            document.getElementById('dash-service-next').textContent = `Prossimo: ${fmtNum(nextSvc)} km`;
+            document.getElementById('dash-service-status').textContent = remainKm > 0
+                ? `Mancano ${fmtNum(remainKm)} km al prossimo tagliando`
+                : `Tagliando superato di ${fmtNum(Math.abs(remainKm))} km!`;
+
+            // Calcolatore Costo al km
+            const allRefSorted = [...appData.refuels].sort((a, b) => a.odometer - b.odometer);
+            const totalKmSpan = allRefSorted.length >= 2 ? (allRefSorted[allRefSorted.length - 1].odometer - allRefSorted[0].odometer) : 0;
+            const totalAllFuel = appData.refuels.reduce((s, r) => s + r.total, 0);
+            const totalAllMnt = appData.maintenance.reduce((s, m) => s + m.cost, 0);
+            if (totalKmSpan > 0) {
+                const costPerKm = (totalAllFuel + totalAllMnt) / totalKmSpan;
+                document.getElementById('dash-cost-per-km').textContent = fmtNum(costPerKm, 2);
+                document.getElementById('dash-cost-per-km-sub').textContent = `Su ${fmtNum(totalKmSpan)} km tracciati`;
+            } else {
+                document.getElementById('dash-cost-per-km').textContent = '--';
+                document.getElementById('dash-cost-per-km-sub').textContent = 'Servono almeno 2 rifornimenti';
+            }
+
+            const sortedDl = [...appData.deadlines].sort((a, b) => a.date.localeCompare(b.date));
+            if (sortedDl.length) {
+                const next = sortedDl[0], days = getDaysUntil(next.date);
+                document.getElementById('dash-next-deadline-title').textContent = next.title;
+                document.getElementById('dash-next-deadline-date').textContent = days < 0 ? `Scaduta da ${Math.abs(days)} gg` : `Tra ${days} giorni (${fmtDate(next.date)})`;
+            }
+
+            document.getElementById('dash-deadlines-list').innerHTML = sortedDl.slice(0, 4).map(d => {
+                const st = getDeadlineStatus(getDaysUntil(d.date));
+                return `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex justify-between items-center gap-2">
+                    <div><p class="text-sm font-semibold">${d.title}</p><p class="text-xs text-slate-500">${fmtDate(d.date)}</p></div>
+                    <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg ${st.badge}">${st.label}</span>
+                </div>`;
+            }).join('');
+
+            const recent = [
+                ...appData.refuels.map(r => ({ date: r.date, title: 'Rifornimento', sub: `${fmtNum(r.liters, 1)} L`, amount: r.total })),
+                ...appData.maintenance.map(m => ({ date: m.date, title: m.category, sub: m.notes || '', amount: m.cost }))
+            ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+
+            document.getElementById('dash-recent-activity').innerHTML = recent.map(i => `
+                <div class="flex justify-between items-center gap-2">
+                    <div class="min-w-0"><p class="text-sm font-semibold truncate">${i.title}</p><p class="text-xs text-slate-500 truncate">${fmtDate(i.date)} • ${i.sub}</p></div>
+                    <span class="text-sm font-bold tabular-nums">${fmtEuro(i.amount)}</span>
+                </div>`).join('');
+
+            renderRefuelsTable(refCalc);
+            renderMaintenanceSection();
+            renderDeadlinesGrid(sortedDl);
+            renderModsSection();
+            renderOBDSection();
+
+            document.getElementById('set-name').value = v.name;
+            document.getElementById('set-plate').value = v.plate;
+            document.getElementById('set-brand').value = v.brand;
+            document.getElementById('set-model').value = v.model;
+            document.getElementById('set-year').value = v.year;
+            document.getElementById('set-fuel').value = v.fuel;
+            document.getElementById('set-odometer').value = v.odometer;
+            document.getElementById('set-last-service').value = v.lastServiceOdo ?? 0;
+            document.getElementById('set-service-interval').value = v.serviceInterval ?? 10000;
+        }
+
+        function saveMod(e) {
+            e.preventDefault();
+            appData.mods.unshift({
+                id: 'mod_' + Date.now(),
+                name: document.getElementById('mod-name').value.trim(),
+                category: document.getElementById('mod-category').value,
+                status: document.getElementById('mod-status').value,
+                date: document.getElementById('mod-date').value,
+                cost: parseFloat(document.getElementById('mod-cost').value) || 0,
+                notes: document.getElementById('mod-notes').value.trim()
+            });
+            saveData(); closeModal('mod'); renderModsSection(); showToast('Modifica aggiunta alla Build List!');
+        }
+
+        function toggleModStatus(id) {
+            const m = appData.mods.find(x => x.id === id);
+            if (!m) return;
+            m.status = m.status === 'Installato' ? 'In programma' : 'Installato';
+            saveData(); renderModsSection();
+        }
+
+        function deleteMod(id) {
+            appData.mods = appData.mods.filter(m => m.id !== id);
+            saveData(); renderModsSection(); showToast('Modifica rimossa');
+        }
+
+        function renderModsSection() {
+            const grid = document.getElementById('mods-grid');
+            if (!grid) return;
+            const mods = appData.mods || [];
+            document.getElementById('mods-count').textContent = `${mods.length} modifiche`;
+            document.getElementById('mods-total').textContent = fmtEuro(mods.reduce((s, m) => s + (m.cost || 0), 0));
+            grid.innerHTML = mods.map(m => {
+                const isDone = m.status === 'Installato';
+                return `<div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow flex flex-col justify-between gap-3">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-cyan-300">${m.category}</span>
+                            <h3 class="text-base font-bold mt-2">${m.name}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">${fmtDate(m.date)}</p>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1.5">${m.notes || ''}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg ${isDone ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'}">${m.status}</span>
+                            <p class="text-lg font-bold font-jdm tabular-nums mt-2">${fmtEuro(m.cost)}</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="toggleModStatus('${m.id}')" class="text-xs font-semibold text-cyan-600 dark:text-[#00f0ff]">Segna ${isDone ? 'In programma' : 'Installato'}</button>
+                        <button onclick="deleteMod('${m.id}')" class="text-xs font-semibold text-rose-500">Elimina</button>
+                    </div>
+                </div>`;
+            }).join('') || '<p class="text-sm text-slate-400">Nessuna modifica ancora inserita nella Build List.</p>';
+        }
+
+        function renderRefuelsTable(refCalc) {
+            const tbody = document.getElementById('refuels-table-body');
+            tbody.innerHTML = [...refCalc].reverse().map(r => `
+                <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td class="px-5 py-3">${fmtDate(r.date)}</td>
+                    <td class="px-5 py-3 tabular-nums">${fmtNum(r.odometer)} km</td>
+                    <td class="px-5 py-3 tabular-nums">${fmtNum(r.liters, 2)} L</td>
+                    <td class="px-5 py-3 tabular-nums">€ ${fmtNum(r.pricePerLiter, 3)}</td>
+                    <td class="px-5 py-3 font-semibold tabular-nums">${fmtEuro(r.total)}</td>
+                    <td class="px-5 py-3 tabular-nums">${r.kmPerL ? fmtNum(r.kmPerL, 1) + ' km/l' : '--'}</td>
+                    <td class="px-5 py-3 text-slate-500">${r.notes || '-'}</td>
+                    <td class="px-5 py-3 text-right"><button onclick="deleteRefuel('${r.id}')" class="text-xs font-semibold text-rose-500 hover:underline">Elimina</button></td>
+                </tr>`).join('');
+        }
+
+        function renderCharts() {
+            const refCalc = getRefuelsWithConsumption();
+            const isDark = document.documentElement.classList.contains('dark');
+            const color = isDark ? '#94a3b8' : '#475569';
+            const c1 = document.getElementById('chart-consumption');
+            const c2 = document.getElementById('chart-fuel-cost');
+            if (!c1 || !c2) return;
+            if (consumptionChartInstance) consumptionChartInstance.destroy();
+            if (fuelCostChartInstance) fuelCostChartInstance.destroy();
+
+            const valid = refCalc.filter(r => r.kmPerL !== null);
+            consumptionChartInstance = new Chart(c1, {
+                type: 'line',
+                data: { labels: valid.map(r => fmtDate(r.date)), datasets: [{ label: 'km/l', data: valid.map(r => Number(r.kmPerL.toFixed(1))), borderColor: '#00f0ff', backgroundColor: 'rgba(0,240,255,0.12)', fill: true, tension: 0.35 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color } }, y: { ticks: { color } } } }
+            });
+            fuelCostChartInstance = new Chart(c2, {
+                type: 'bar',
+                data: { labels: refCalc.map(r => fmtDate(r.date)), datasets: [{ label: '€', data: refCalc.map(r => r.total), backgroundColor: '#ff1e42', borderRadius: 8 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color } }, y: { ticks: { color } } } }
+            });
+        }
+
+        function renderMaintenanceSection() {
+            const filt = document.getElementById('maintenance-filters');
+            filt.innerHTML = CATEGORIES.map(cat => `
+                <button onclick="currentFilter='${cat}'; renderMaintenanceSection();" class="text-xs font-semibold px-3 py-1.5 rounded-xl transition ${currentFilter === cat ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">${cat}</button>
+            `).join('');
+            const items = appData.maintenance.filter(m => currentFilter === 'Tutte' || m.category === currentFilter).sort((a, b) => b.date.localeCompare(a.date));
+            document.getElementById('maintenance-total').textContent = fmtEuro(items.reduce((s, m) => s + m.cost, 0));
+            document.getElementById('maintenance-list').innerHTML = items.map(m => `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow flex justify-between gap-4">
+                    <div>
+                        <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">${m.category}</span>
+                        <p class="text-xs text-slate-500 mt-2">${fmtDate(m.date)} • ${fmtNum(m.odometer)} km</p>
+                        <p class="text-sm mt-1">${m.notes || 'Nessuna nota'}</p>
+                    </div>
+                    <div class="flex flex-col items-end justify-between">
+                        <span class="text-lg font-bold tabular-nums">${fmtEuro(m.cost)}</span>
+                        <button onclick="deleteMaintenance('${m.id}')" class="text-xs font-semibold text-rose-500 hover:underline">Elimina</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        function renderDeadlinesGrid(sortedDl) {
+            document.getElementById('deadlines-grid').innerHTML = sortedDl.map(d => {
+                const days = getDaysUntil(d.date), st = getDeadlineStatus(days);
+                return `<div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 card-shadow space-y-3">
+                    <div class="flex justify-between items-start gap-2">
+                        <h3 class="text-base font-bold">${d.title}</h3>
+                        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg ${st.badge}">${st.label}</span>
+                    </div>
+                    <p class="text-sm font-medium">${fmtDate(d.date)} <span class="text-xs text-slate-500">(${days < 0 ? `scaduto da ${Math.abs(days)} gg` : `tra ${days} giorni`})</span></p>
+                    <p class="text-xs text-slate-500">${d.notes || ''}</p>
+                    <div class="flex justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="editDeadline('${d.id}')" class="text-xs font-semibold text-blue-600 dark:text-blue-400">Modifica</button>
+                        <button onclick="deleteDeadline('${d.id}')" class="text-xs font-semibold text-rose-500">Elimina</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function updateOBDStatus(mode) {
+            const dot = document.getElementById('obd-status-dot'), txt = document.getElementById('obd-status-text');
+            if (mode === 'ble') { dot.className = 'w-2 h-2 rounded-full bg-blue-500 animate-pulse'; txt.textContent = 'Connesso (BLE)'; }
+            else if (mode === 'sim') { dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse'; txt.textContent = 'Simulazione Live'; }
+            else { dot.className = 'w-2 h-2 rounded-full bg-slate-400'; txt.textContent = 'Disconnesso'; }
+        }
+
+        function updateOBDGauges(data) {
+            obdCurrent = { ...obdCurrent, ...data };
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            const bar = (id, p) => { const el = document.getElementById(id); if (el) el.style.width = `${Math.max(0, Math.min(100, p))}%`; };
+            set('obd-val-rpm', obdCurrent.rpm ?? 0); bar('obd-bar-rpm', ((obdCurrent.rpm || 0) / 7000) * 100);
+            set('obd-val-speed', obdCurrent.speed ?? 0); bar('obd-bar-speed', ((obdCurrent.speed || 0) / 220) * 100);
+            set('obd-val-coolant', obdCurrent.coolant !== null ? obdCurrent.coolant : '--'); bar('obd-bar-coolant', obdCurrent.coolant !== null ? ((obdCurrent.coolant - 40) / 90) * 100 : 0);
+            set('obd-val-voltage', obdCurrent.voltage !== null ? obdCurrent.voltage.toFixed(1) : '--'); bar('obd-bar-voltage', obdCurrent.voltage !== null ? ((obdCurrent.voltage - 10) / 6) * 100 : 0);
+            set('obd-val-load', obdCurrent.load ?? 0); bar('obd-bar-load', obdCurrent.load || 0);
+            set('obd-val-fuel', obdCurrent.fuel !== null ? obdCurrent.fuel : '--'); bar('obd-bar-fuel', obdCurrent.fuel !== null ? obdCurrent.fuel : 0);
+        }
+
+        function toggleOBDSimulation() {
+            const label = document.getElementById('btn-obd-sim-label');
+            if (obdSimTimer) { clearInterval(obdSimTimer); obdSimTimer = null; label.textContent = 'Modalità Simulazione Live'; updateOBDStatus('off'); return; }
+            let t = 0; updateOBDStatus('sim'); label.textContent = 'Ferma Simulazione';
+            const tick = () => {
+                t += 0.35;
+                const speed = Math.max(0, Math.round(52 + Math.sin(t * 0.6) * 42));
+                updateOBDGauges({ rpm: speed > 0 ? Math.round(1150 + speed * 31) : 820, speed, coolant: Math.round(89 + Math.sin(t * 0.15) * 4), voltage: Number((13.9 + Math.sin(t * 0.5) * 0.3).toFixed(1)), load: Math.max(12, Math.min(95, Math.round(24 + (speed / 120) * 52))), fuel: Math.max(5, Math.round(64 - t * 0.05)) });
+            };
+            tick(); obdSimTimer = setInterval(tick, 900);
+        }
+
+        async function toggleOBDBluetooth() {
+            if (!navigator.bluetooth) { showToast('Web Bluetooth non supportato', 'error'); return; }
+            try {
+                obdBtDevice = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['0000fff0-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb'] });
+                await obdBtDevice.gatt.connect();
+                updateOBDStatus('ble'); showToast('ELM327 connesso!');
+            } catch (e) { if (e.name !== 'NotFoundError') showToast('Connessione non riuscita', 'error'); }
+        }
+
+        function saveOBDSnapshot() {
+            appData.obd.logs.unshift({ id: 'log_' + Date.now(), date: new Date().toISOString().split('T')[0], source: obdSimTimer ? 'Simulazione Live' : 'Lettura Manuale', ...obdCurrent });
+            saveData(); renderOBDSection(); showToast('Istantanea salvata!');
+        }
+
+        function saveDTC(e) {
+            e.preventDefault();
+            appData.obd.dtc.unshift({ id: 'dtc_' + Date.now(), code: document.getElementById('dtc-code').value.trim().toUpperCase(), date: document.getElementById('dtc-date').value, status: document.getElementById('dtc-status').value, description: document.getElementById('dtc-desc').value.trim() });
+            saveData(); closeModal('dtc'); renderOBDSection(); showToast('DTC aggiunto!');
+        }
+        function toggleDTCStatus(id) { const d = appData.obd.dtc.find(x => x.id === id); if (d) { d.status = d.status === 'Attivo' ? 'Risolto' : 'Attivo'; saveData(); renderOBDSection(); } }
+        function deleteDTC(id) { appData.obd.dtc = appData.obd.dtc.filter(d => d.id !== id); saveData(); renderOBDSection(); }
+        function deleteOBDLog(id) { appData.obd.logs = appData.obd.logs.filter(l => l.id !== id); saveData(); renderOBDSection(); }
+
+        function importOBDCsv(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                try {
+                    const lines = (evt.target.result || '').split(/\r?\n/).filter(Boolean);
+                    if (lines.length < 2) throw new Error();
+                    const sep = lines[0].includes(';') ? ';' : ',';
+                    const headers = lines[0].split(sep).map(h => h.trim().toLowerCase());
+                    const cols = lines[lines.length - 1].split(sep).map(c => parseFloat(c.replace(',', '.')));
+                    const find = (ks) => { const i = headers.findIndex(h => ks.some(k => h.includes(k))); return i >= 0 && !isNaN(cols[i]) ? cols[i] : null; };
+                    appData.obd.logs.unshift({ id: 'csv_' + Date.now(), date: new Date().toISOString().split('T')[0], source: `CSV (${file.name})`, rpm: Math.round(find(['rpm', 'giri']) || 0), speed: Math.round(find(['speed', 'veloc']) || 0), coolant: find(['coolant', 'temp']), voltage: find(['volt', 'batt']), load: Math.round(find(['load', 'carico']) || 0), fuel: find(['fuel', 'carbur']) });
+                    saveData(); renderOBDSection(); showToast('CSV importato!');
+                } catch { showToast('CSV non valido', 'error'); }
+                e.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function renderOBDSection() {
+            const warn = document.getElementById('obd-bt-warning');
+            if (warn) warn.classList.toggle('hidden', !!navigator.bluetooth);
+            document.getElementById('obd-dtc-list').innerHTML = appData.obd.dtc.map(d => {
+                const isAct = d.status === 'Attivo';
+                return `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
+                    <div class="flex justify-between items-center"><span class="font-mono font-bold text-sm">${d.code}</span><span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg ${isAct ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${d.status}</span></div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300">${d.description}</p>
+                    <div class="flex justify-end gap-2"><button onclick="toggleDTCStatus('${d.id}')" class="text-[11px] font-semibold text-blue-600">Segna ${isAct ? 'Risolto' : 'Attivo'}</button><button onclick="deleteDTC('${d.id}')" class="text-[11px] font-semibold text-rose-500">Elimina</button></div>
+                </div>`;
+            }).join('') || '<p class="text-sm text-slate-400">Nessun codice errore.</p>';
+
+            document.getElementById('obd-logs-count').textContent = `${appData.obd.logs.length} voci`;
+            document.getElementById('obd-logs-list').innerHTML = appData.obd.logs.map(l => `
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1.5">
+                    <div class="flex justify-between text-xs"><span class="font-semibold">${l.source}</span><span class="text-slate-400">${fmtDate(l.date)}</span></div>
+                    <div class="grid grid-cols-3 gap-1 text-[11px]"><span>RPM: <b>${l.rpm ?? 0}</b></span><span>Vel: <b>${l.speed ?? 0}</b></span><span>Temp: <b>${l.coolant ?? '--'}°C</b></span><span>Batt: <b>${l.voltage ? Number(l.voltage).toFixed(1) + 'V' : '--'}</b></span><span>Carico: <b>${l.load ?? 0}%</b></span><span>Carb: <b>${l.fuel ?? '--'}%</b></span></div>
+                    <div class="flex justify-end"><button onclick="deleteOBDLog('${l.id}')" class="text-[11px] font-semibold text-rose-500">Elimina</button></div>
+                </div>`).join('') || '<p class="text-sm text-slate-400">Nessuna lettura salvata.</p>';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            initCelicaBackground();
+            renderAll();
+            switchTab('dashboard');
+        });
+    </script>
+</body>
+</html>
