@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="it" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Opel Crossland">
+    <meta name="theme-color" content="#1e293b">
+    <!-- Manifest PWA integrato -->
+    <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Opel%20Crossland%20-%20Gestione%20Veicolo%22%2C%22short_name%22%3A%22Crossland%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8f7f4%22%2C%22theme_color%22%3A%22%231e293b%22%7D">
+    <title>Opel Crossland - Gestione Veicolo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        gold: {
+                            50: '#fbf8f1',
+                            100: '#f5eedc',
+                            400: '#c8a96e',
+                            500: '#b39052',
+                            600: '#96753d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter + Playfair Display (Stile Elegante) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js per i grafici -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-elegant {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+        .card-elegant {
+            box-shadow: 0 4px 24px -4px rgba(15, 23, 42, 0.06), 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+        }
+        .dark .card-elegant {
+            box-shadow: 0 8px 30px -6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(200, 169, 110, 0.14);
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-[#f7f6f2] text-slate-800 dark:bg-[#0f1115] dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Contenitore Notifiche (Toast) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Header Superiore -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-[#14171d]/90 backdrop-blur-md border-b border-stone-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-slate-900 dark:bg-gold-500/20 border border-gold-400/50 flex items-center justify-center text-gold-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11M5 11h14M5 11a2 2 0 00-2 2v4a1 1 0 001 1h1.5a1.5 1.5 0 001.5-1.5V16h10v.5a1.5 1.5 0 001.5 1.5H20a1 1 0 001-1v-4a2 2 0 00-2-2" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-elegant text-lg font-semibold tracking-tight leading-none text-slate-900 dark:text-white">Opel Crossland</h1>
+                    <p id="header-vehicle-subtitle" class="text-xs text-stone-500 dark:text-gold-400/90 mt-0.5 truncate">GJ 457 NP • 1.5 Diesel</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="openModal('refuel')" class="hidden sm:inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-gold-500 dark:hover:bg-gold-600 text-white text-sm font-medium px-4 py-2 rounded-full transition">
+                    + Rifornimento
+                </button>
+                <button onclick="openModal('maintenance')" class="hidden md:inline-flex items-center gap-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium px-4 py-2 rounded-full transition">
+                    + Spesa
+                </button>
+                <button onclick="toggleTheme()" aria-label="Cambia tema" class="p-2.5 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-gold-400 transition">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenitore Principale -->
+    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1 pb-24 md:pb-10">
+        <!-- Navigazione Desktop -->
+        <nav class="hidden md:flex items-center gap-1 bg-white dark:bg-[#161920] p-1.5 rounded-full border border-stone-200/80 dark:border-slate-800 card-elegant mb-6 w-fit">
+            <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn px-5 py-2 rounded-full text-sm font-medium transition">Dashboard</button>
+            <button data-tab="refuels" onclick="switchTab('refuels')" class="nav-btn px-5 py-2 rounded-full text-sm font-medium transition">Rifornimenti</button>
+            <button data-tab="maintenance" onclick="switchTab('maintenance')" class="nav-btn px-5 py-2 rounded-full text-sm font-medium transition">Manutenzione</button>
+            <button data-tab="deadlines" onclick="switchTab('deadlines')" class="nav-btn px-5 py-2 rounded-full text-sm font-medium transition">Scadenze</button>
+            <button data-tab="specs" onclick="switchTab('specs')" class="nav-btn px-5 py-2 rounded-full text-sm font-medium transition">Scheda Libretto</button>
+            <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn px-5 py-2 rounded-full text-sm font-medium transition">Impostazioni</button>
+        </nav>
+
+        <!-- ==================== SEZIONE 1: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="tab-content fade-in space-y-6">
+            <!-- Hero Card Elegante -->
+            <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-[#1e2430] rounded-3xl p-7 sm:p-9 text-white card-elegant relative overflow-hidden border border-gold-400/20">
+                <div class="absolute -right-16 -top-16 w-64 h-64 bg-gold-400/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <span id="dash-vehicle-plate" class="inline-flex items-center bg-white/10 border border-gold-400/40 text-gold-100 px-3 py-1 rounded-full text-xs font-mono font-semibold tracking-widest uppercase">GJ 457 NP</span>
+                            <span id="dash-vehicle-fuel" class="inline-flex items-center bg-gold-500/20 border border-gold-400/30 px-3 py-1 rounded-full text-xs font-medium text-gold-100">Gasolio (Diesel)</span>
+                            <span id="dash-vehicle-year" class="inline-flex items-center bg-white/10 px-3 py-1 rounded-full text-xs font-medium">2022</span>
+                        </div>
+                        <h2 id="dash-vehicle-name" class="font-elegant text-3xl sm:text-4xl font-semibold mt-3 tracking-tight">Opel Crossland</h2>
+                        <p id="dash-vehicle-brand-model" class="text-slate-300 text-sm mt-1">1.5 Diesel • 81 kW (110 CV) • Euro 6D-ISC-FCM</p>
+                    </div>
+                    <div class="flex flex-col sm:items-end">
+                        <span class="text-xs text-gold-400 uppercase tracking-widest font-medium">Chilometraggio Attuale</span>
+                        <div class="flex items-baseline gap-1.5 mt-1">
+                            <span id="dash-odometer" class="font-elegant text-4xl sm:text-5xl font-semibold tracking-tight tabular-nums">0</span>
+                            <span class="text-slate-300 text-sm font-medium">km</span>
+                        </div>
+                        <button onclick="switchTab('settings')" class="mt-3 text-xs text-gold-400 hover:text-gold-100 underline underline-offset-4 transition">Aggiorna dati veicolo</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPI Principali -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-[#161920] rounded-2xl p-5 border border-stone-200/80 dark:border-slate-800 card-elegant">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">Media Consumo</span>
+                    <div class="mt-3 flex items-baseline gap-1.5">
+                        <span id="dash-avg-consumption" class="font-elegant text-3xl font-semibold tabular-nums">--</span>
+                        <span class="text-sm text-stone-500 font-medium">km/l</span>
+                    </div>
+                    <p id="dash-avg-sub" class="text-xs text-stone-400 mt-1">In attesa di rifornimenti</p>
+                </div>
+
+                <div class="bg-white dark:bg-[#161920] rounded-2xl p-5 border border-stone-200/80 dark:border-slate-800 card-elegant">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">Spesa Totale <span class="current-year-label"></span></span>
+                    <div class="mt-3 flex items-baseline gap-1">
+                        <span id="dash-year-total" class="font-elegant text-3xl font-semibold tabular-nums">€ 0,00</span>
+                    </div>
+                    <p id="dash-year-breakdown" class="text-xs text-stone-400 mt-1">Carburante + Manutenzione</p>
+                </div>
+
+                <div class="bg-white dark:bg-[#161920] rounded-2xl p-5 border border-stone-200/80 dark:border-slate-800 card-elegant">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">Gasolio <span class="current-year-label"></span></span>
+                    <div class="mt-3 flex items-baseline gap-1">
+                        <span id="dash-fuel-year" class="font-elegant text-3xl font-semibold tabular-nums">€ 0,00</span>
+                    </div>
+                    <p id="dash-liters-year" class="text-xs text-stone-400 mt-1">0 litri totali</p>
+                </div>
+
+                <div class="bg-white dark:bg-[#161920] rounded-2xl p-5 border border-stone-200/80 dark:border-slate-800 card-elegant">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">Prossima Scadenza</span>
+                    <div class="mt-3">
+                        <span id="dash-next-deadline-title" class="text-lg font-semibold block truncate">--</span>
+                        <span id="dash-next-deadline-date" class="text-xs text-stone-500 dark:text-slate-400">Nessuna scadenza</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra Tagliando + Costo al km -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="lg:col-span-2 bg-white dark:bg-[#161920] rounded-2xl p-5 border border-stone-200/80 dark:border-slate-800 card-elegant flex flex-col justify-between gap-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">Stato Tagliando</span>
+                            <p id="dash-service-status" class="text-sm font-medium mt-0.5">Calcolo in corso...</p>
+                        </div>
+                        <span id="dash-service-pct" class="font-elegant text-lg font-semibold text-gold-600 dark:text-gold-400">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-stone-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div id="dash-service-bar" class="h-full bg-gradient-to-r from-slate-700 to-gold-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-stone-500 dark:text-slate-400">
+                        <span id="dash-service-last">Ultimo: -- km</span>
+                        <span id="dash-service-next">Prossimo: -- km</span>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-[#161920] rounded-2xl p-5 border border-stone-200/80 dark:border-slate-800 card-elegant flex flex-col justify-center">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">Costo Medio al km</span>
+                    <div class="mt-2 flex items-baseline gap-1.5">
+                        <span id="dash-cost-per-km" class="font-elegant text-3xl font-semibold text-gold-600 dark:text-gold-400 tabular-nums">--</span>
+                        <span class="text-xs text-stone-500">€/km</span>
+                    </div>
+                    <p class="text-xs text-stone-400 mt-1">Basato sulle spese registrate</p>
+                </div>
+            </div>
+
+            <!-- Scadenze + Attività Recenti -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white dark:bg-[#161920] rounded-2xl p-6 border border-stone-200/80 dark:border-slate-800 card-elegant">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-elegant text-lg font-semibold">Scadenze e Promemoria</h3>
+                        <button onclick="switchTab('deadlines')" class="text-xs font-medium text-gold-600 dark:text-gold-400 hover:underline">Gestisci tutte</button>
+                    </div>
+                    <div id="dash-deadlines-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+
+                <div class="bg-white dark:bg-[#161920] rounded-2xl p-6 border border-stone-200/80 dark:border-slate-800 card-elegant flex flex-col">
+                    <h3 class="font-elegant text-lg font-semibold mb-4">Attività Recenti</h3>
+                    <div id="dash-recent-activity" class="space-y-3 flex-1"></div>
+                    <div class="grid grid-cols-2 gap-2 mt-5 pt-4 border-t border-stone-100 dark:border-slate-800">
+                        <button onclick="openModal('refuel')" class="bg-slate-900 dark:bg-gold-500 text-white text-xs font-medium py-2.5 px-3 rounded-full transition">+ Rifornimento</button>
+                        <button onclick="openModal('maintenance')" class="bg-stone-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium py-2.5 px-3 rounded-full transition">+ Manutenzione</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SEZIONE 2: RIFORNIMENTI ==================== -->
+        <section id="tab-refuels" class="tab-content hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-elegant text-2xl font-semibold">Rifornimenti e Consumi</h2>
+                    <p class="text-sm text-stone-500 dark:text-slate-400">Monitora la resa in km/l e le spese gasolio.</p>
+                </div>
+                <button onclick="openModal('refuel')" class="bg-slate-900 dark:bg-gold-500 text-white text-sm font-medium px-5 py-2.5 rounded-full transition">+ Nuovo Rifornimento</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white dark:bg-[#161920] rounded-2xl p-5 border border-stone-200/80 dark:border-slate-800 card-elegant">
+                    <h3 class="text-sm font-semibold mb-3">Andamento Consumo (km/l)</h3>
+                    <div class="h-60"><canvas id="chart-consumption"></canvas></div>
+                </div>
+                <div class="bg-white dark:bg-[#161920] rounded-2xl p-5 border border-stone-200/80 dark:border-slate-800 card-elegant">
+                    <h3 class="text-sm font-semibold mb-3">Costo Rifornimenti (€)</h3>
+                    <div class="h-60"><canvas id="chart-fuel-cost"></canvas></div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-[#161920] rounded-2xl border border-stone-200/80 dark:border-slate-800 card-elegant overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-stone-50 dark:bg-slate-800/70 text-xs uppercase tracking-wider text-stone-500 dark:text-slate-400">
+                            <tr>
+                                <th class="px-5 py-3.5 font-semibold">Data</th>
+                                <th class="px-5 py-3.5 font-semibold">Km</th>
+                                <th class="px-5 py-3.5 font-semibold">Litri</th>
+                                <th class="px-5 py-3.5 font-semibold">€/L</th>
+                                <th class="px-5 py-3.5 font-semibold">Totale</th>
+                                <th class="px-5 py-3.5 font-semibold">Resa</th>
+                                <th class="px-5 py-3.5 font-semibold">Note</th>
+                                <th class="px-5 py-3.5 font-semibold text-right">Azioni</th>
+                            </tr>
+                        </thead>
+                        <tbody id="refuels-table-body" class="divide-y divide-stone-100 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SEZIONE 3: MANUTENZIONE ==================== -->
+        <section id="tab-maintenance" class="tab-content hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-elegant text-2xl font-semibold">Manutenzione e Spese</h2>
+                    <p class="text-sm text-stone-500 dark:text-slate-400">Storico interventi, tagliandi, gomme, assicurazione e bollo.</p>
+                </div>
+                <button onclick="openModal('maintenance')" class="bg-slate-900 dark:bg-gold-500 text-white text-sm font-medium px-5 py-2.5 rounded-full transition">+ Nuova Spesa</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div id="maintenance-filters" class="flex flex-wrap gap-2"></div>
+                <div class="text-sm font-medium bg-white dark:bg-[#161920] border border-stone-200 dark:border-slate-800 px-4 py-2 rounded-full card-elegant">
+                    Totale filtrato: <span id="maintenance-total" class="font-semibold text-gold-600 dark:text-gold-400 tabular-nums">€ 0,00</span>
+                </div>
+            </div>
+            <div id="maintenance-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ==================== SEZIONE 4: SCADENZE ==================== -->
+        <section id="tab-deadlines" class="tab-content hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-elegant text-2xl font-semibold">Scadenze e Promemoria</h2>
+                    <p class="text-sm text-stone-500 dark:text-slate-400">Bollo, assicurazione RCA, revisione ministeriale e tagliandi.</p>
+                </div>
+                <button onclick="openModal('deadline')" class="bg-slate-900 dark:bg-gold-500 text-white text-sm font-medium px-5 py-2.5 rounded-full transition">+ Nuova Scadenza</button>
+            </div>
+            <div id="deadlines-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ==================== SEZIONE 5: SCHEDA LIBRETTO ==================== -->
+        <section id="tab-specs" class="tab-content hidden fade-in space-y-6 max-w-4xl">
+            <div>
+                <h2 class="font-elegant text-2xl font-semibold">Scheda Tecnica da Libretto</h2>
+                <p class="text-sm text-stone-500 dark:text-slate-400">Dati ufficiali della tua Opel Crossland estratti dalla carta di circolazione.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-white dark:bg-[#161920] rounded-2xl p-6 border border-stone-200/80 dark:border-slate-800 card-elegant space-y-3">
+                    <h3 class="font-elegant text-base font-semibold text-gold-600 dark:text-gold-400 pb-2 border-b border-stone-100 dark:border-slate-800">Identificazione</h3>
+                    <div class="flex justify-between text-sm"><span class="text-stone-500">Targa</span><span class="font-mono font-semibold">GJ 457 NP</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-stone-500">1ª Immatricolazione</span><span class="font-medium">30/06/2022</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-stone-500">Marca / Modello</span><span class="font-medium">Opel Crossland</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-stone-500">Telaio (VIN)</span><span class="font-mono text-xs font-medium">W0V7D9EN6N4240056</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-stone-500">Posti</span><span class="font-medium">5</span></div>
+                </div>
+
+                <div class="bg-white dark:bg-[#161920] rounded-2xl p-6 border border-stone-200/80 dark:border-slate-800 card-elegant space-y-3">
+                    <h3 class="font-elegant text-base font-semibold text-gold-600 dark:text-gold-400 pb-2 border-b border-stone-100 dark:border-slate-800">Motore e Dimensioni</h3>
+                    <div class="flex justify-between text-sm"><span class="text-stone-500">Alimentazione</span><span class="font-medium">Gasolio (Diesel)</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-stone-500">Cilindrata</span><span class="font-medium">1.499 cm³</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-stone-500">Potenza</span><span class="font-medium">81 kW (110 CV)</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-stone-500">Classe Ambientale</span><span class="font-medium">Euro 6D-ISC-FCM</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-stone-500">Lunghezza × Larghezza</span><span class="font-medium">4,229 m × 1,765 m</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-stone-500">Massa a vuoto</span><span class="font-medium">1.205 kg</span></div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-[#161920] rounded-2xl p-6 border border-stone-200/80 dark:border-slate-800 card-elegant space-y-3">
+                <h3 class="font-elegant text-base font-semibold text-gold-600 dark:text-gold-400 pb-2 border-b border-stone-100 dark:border-slate-800">Pneumatici Ammessi</h3>
+                <div class="flex flex-wrap gap-2">
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-mono font-medium bg-stone-100 dark:bg-slate-800">205/60 R16 92H</span>
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-mono font-medium bg-stone-100 dark:bg-slate-800">195/60 R16 89H</span>
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-mono font-medium bg-stone-100 dark:bg-slate-800">195/60 R16 93H</span>
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-mono font-medium bg-stone-100 dark:bg-slate-800">195/65 R15 91T</span>
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-mono font-medium bg-stone-100 dark:bg-slate-800">215/50 R17 95H</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SEZIONE 6: IMPOSTAZIONI ==================== -->
+        <section id="tab-settings" class="tab-content hidden fade-in space-y-6 max-w-4xl">
+            <div>
+                <h2 class="font-elegant text-2xl font-semibold">Impostazioni Veicolo</h2>
+                <p class="text-sm text-stone-500 dark:text-slate-400">Aggiorna i km, i tagliandi o gestisci il backup locale in JSON.</p>
+            </div>
+
+            <form onsubmit="saveSettings(event)" class="bg-white dark:bg-[#161920] rounded-2xl p-6 border border-stone-200/80 dark:border-slate-800 card-elegant space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">Nome veicolo</label><input type="text" id="set-name" required class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Targa</label><input type="text" id="set-plate" required class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm font-mono uppercase"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Chilometraggio attuale (km)</label><input type="number" id="set-odometer" min="0" required class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Ultimo tagliando (km)</label><input type="number" id="set-last-service" min="0" class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Intervallo tagliando (km)</label><input type="number" id="set-service-interval" min="1000" step="500" class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm"></div>
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="bg-slate-900 dark:bg-gold-500 text-white text-sm font-medium px-6 py-2.5 rounded-full transition">Salva Impostazioni</button>
+                </div>
+            </form>
+
+            <div class="bg-white dark:bg-[#161920] rounded-2xl p-6 border border-stone-200/80 dark:border-slate-800 card-elegant flex flex-wrap gap-3">
+                <button onclick="exportData()" class="bg-slate-900 dark:bg-gold-500 text-white text-sm font-medium px-5 py-2.5 rounded-full transition">Esporta Backup (JSON)</button>
+                <label class="bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 text-sm font-medium px-5 py-2.5 rounded-full transition cursor-pointer">
+                    Importa Backup (JSON)
+                    <input type="file" accept=".json" onchange="importData(event)" class="hidden">
+                </label>
+            </div>
+        </section>
+    </div>
+
+    <!-- Navigazione Inferiore Mobile -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#14171d]/95 backdrop-blur-md border-t border-stone-200 dark:border-slate-800 px-2 py-2 flex items-center justify-around">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn-mobile text-[11px] font-medium px-2 py-1">Home</button>
+        <button data-tab="refuels" onclick="switchTab('refuels')" class="nav-btn-mobile text-[11px] font-medium px-2 py-1">Pieni</button>
+        <button data-tab="maintenance" onclick="switchTab('maintenance')" class="nav-btn-mobile text-[11px] font-medium px-2 py-1">Spese</button>
+        <button data-tab="deadlines" onclick="switchTab('deadlines')" class="nav-btn-mobile text-[11px] font-medium px-2 py-1">Scadenze</button>
+        <button data-tab="specs" onclick="switchTab('specs')" class="nav-btn-mobile text-[11px] font-medium px-2 py-1">Libretto</button>
+        <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn-mobile text-[11px] font-medium px-2 py-1">Auto</button>
+    </nav>
+
+    <!-- MODALE RIFORNIMENTO -->
+    <div id="modal-refuel" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-[#161920] rounded-3xl w-full max-w-md border border-stone-200 dark:border-slate-800 shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-stone-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-elegant text-lg font-semibold">Nuovo Rifornimento</h3>
+                <button onclick="closeModal('refuel')" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <form onsubmit="saveRefuel(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold mb-1">Data</label><input type="date" id="ref-date" required class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Chilometri (km)</label><input type="number" id="ref-odo" required min="0" class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div><label class="block text-xs font-semibold mb-1">Litri</label><input type="number" step="0.01" id="ref-liters" oninput="calcRefuel('liters')" required min="0.1" class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">€/Litro</label><input type="number" step="0.001" id="ref-price" oninput="calcRefuel('price')" required min="0.01" class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Totale (€)</label><input type="number" step="0.01" id="ref-total" oninput="calcRefuel('total')" required min="0.1" class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Note / Distributore</label><input type="text" id="ref-notes" placeholder="Es. Eni, Q8..." class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('refuel')" class="px-4 py-2 rounded-full text-sm bg-stone-100 dark:bg-slate-800">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-full text-sm font-medium bg-slate-900 dark:bg-gold-500 text-white">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE MANUTENZIONE -->
+    <div id="modal-maintenance" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-[#161920] rounded-3xl w-full max-w-md border border-stone-200 dark:border-slate-800 shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-stone-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-elegant text-lg font-semibold">Nuova Manutenzione / Spesa</h3>
+                <button onclick="closeModal('maintenance')" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <form onsubmit="saveMaintenance(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Categoria</label>
+                    <select id="mnt-category" class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm">
+                        <option value="Tagliando">Tagliando</option>
+                        <option value="Gomme">Gomme</option>
+                        <option value="Freni">Freni</option>
+                        <option value="AdBlue">AdBlue</option>
+                        <option value="Lavaggio">Lavaggio</option>
+                        <option value="Bollo">Bollo</option>
+                        <option value="Assicurazione">Assicurazione</option>
+                        <option value="Altro">Altro</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold mb-1">Data</label><input type="date" id="mnt-date" required class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Chilometri (km)</label><input type="number" id="mnt-odo" required min="0" class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Costo (€)</label><input type="number" step="0.01" id="mnt-cost" required min="0" class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Note</label><textarea id="mnt-notes" rows="2" class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></textarea></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('maintenance')" class="px-4 py-2 rounded-full text-sm bg-stone-100 dark:bg-slate-800">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-full text-sm font-medium bg-slate-900 dark:bg-gold-500 text-white">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE SCADENZA -->
+    <div id="modal-deadline" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-[#161920] rounded-3xl w-full max-w-md border border-stone-200 dark:border-slate-800 shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-stone-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="modal-deadline-title" class="font-elegant text-lg font-semibold">Nuova Scadenza</h3>
+                <button onclick="closeModal('deadline')" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <form onsubmit="saveDeadline(event)" class="p-6 space-y-4">
+                <input type="hidden" id="dl-id">
+                <div><label class="block text-xs font-semibold mb-1">Titolo</label><input type="text" id="dl-title" required placeholder="Es. Bollo Auto, Revisione..." class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Data di scadenza</label><input type="date" id="dl-date" required class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Note</label><textarea id="dl-notes" rows="2" class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-3 py-2 text-sm"></textarea></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('deadline')" class="px-4 py-2 rounded-full text-sm bg-stone-100 dark:bg-slate-800">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-full text-sm font-medium bg-slate-900 dark:bg-gold-500 text-white">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'opel_crossland_data_v1';
+        const THEME_KEY = 'opel_crossland_theme';
+        const CATEGORIES = ['Tutte', 'Tagliando', 'Gomme', 'Freni', 'AdBlue', 'Lavaggio', 'Bollo', 'Assicurazione', 'Altro'];
+        let currentFilter = 'Tutte';
+        let consumptionChart = null;
+        let costChart = null;
+
+        function getInitialData() {
+            const today = new Date();
+            const addDays = (d) => { const r = new Date(today); r.setDate(r.getDate() + d); return r.toISOString().split('T')[0]; };
+            return {
+                vehicle: {
+                    name: 'Opel Crossland',
+                    plate: 'GJ 457 NP',
+                    year: 2022,
+                    fuel: 'Gasolio (Diesel)',
+                    odometer: 0,
+                    lastServiceKm: 0,
+                    serviceIntervalKm: 15000
+                },
+                refuels: [],
+                maintenance: [],
+                deadlines: [
+                    { id: 'd1', title: 'Revisione Ministeriale', date: '2026-06-30', notes: 'Prima revisione (4 anni da 30/06/2022)' },
+                    { id: 'd2', title: 'Bollo Auto', date: addDays(150), notes: 'Tassa automobilistica annuale' },
+                    { id: 'd3', title: 'Assicurazione RCA', date: addDays(220), notes: 'Rinnovo polizza' }
+                ]
+            };
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            const init = getInitialData();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+            return init;
+        }
+
+        let appData = loadData();
+        function saveData() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+            catch (e) { showToast('Errore di salvataggio', 'error'); }
+        }
+
+        function initTheme() {
+            if (localStorage.getItem(THEME_KEY) === 'dark') document.documentElement.classList.add('dark');
+        }
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            renderCharts();
+        }
+
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `${type === 'error' ? 'bg-rose-600' : 'bg-slate-900 dark:bg-gold-500'} text-white text-sm px-4 py-2.5 rounded-full shadow-lg pointer-events-auto fade-in`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => el.remove(), 2600);
+        }
+
+        const fmtEuro = (n) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n || 0);
+        const fmtNum = (n, d = 0) => new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n || 0);
+        const fmtDate = (iso) => { if (!iso) return '--'; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+        const getDaysUntil = (dateStr) => {
+            const t = new Date(); t.setHours(0, 0, 0, 0);
+            return Math.round((new Date(dateStr + 'T00:00:00') - t) / 86400000);
+        };
+        const getDeadlineStatus = (days) => {
+            if (days < 0) return { label: 'Scaduto', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' };
+            if (days <= 30) return { label: 'In scadenza', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' };
+            return { label: 'Valido', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' };
+        };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`)?.classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = btn.dataset.tab === tabId
+                    ? 'nav-btn px-5 py-2 rounded-full text-sm font-medium bg-slate-900 dark:bg-gold-500 text-white transition'
+                    : 'nav-btn px-5 py-2 rounded-full text-sm font-medium text-stone-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition';
+            });
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                btn.className = btn.dataset.tab === tabId
+                    ? 'nav-btn-mobile text-[11px] font-semibold text-gold-600 dark:text-gold-400 px-2 py-1'
+                    : 'nav-btn-mobile text-[11px] font-medium text-stone-500 dark:text-slate-400 px-2 py-1';
+            });
+            if (tabId === 'refuels') setTimeout(renderCharts, 50);
+        }
+
+        function openModal(type, data = null) {
+            const todayStr = new Date().toISOString().split('T')[0];
+            if (type === 'refuel') {
+                document.getElementById('ref-date').value = todayStr;
+                document.getElementById('ref-odo').value = appData.vehicle.odometer || '';
+                ['ref-liters', 'ref-price', 'ref-total', 'ref-notes'].forEach(id => document.getElementById(id).value = '');
+            } else if (type === 'maintenance') {
+                document.getElementById('mnt-date').value = todayStr;
+                document.getElementById('mnt-odo').value = appData.vehicle.odometer || '';
+                document.getElementById('mnt-cost').value = '';
+                document.getElementById('mnt-notes').value = '';
+            } else if (type === 'deadline') {
+                document.getElementById('modal-deadline-title').textContent = data ? 'Modifica Scadenza' : 'Nuova Scadenza';
+                document.getElementById('dl-id').value = data ? data.id : '';
+                document.getElementById('dl-title').value = data ? data.title : '';
+                document.getElementById('dl-date').value = data ? data.date : todayStr;
+                document.getElementById('dl-notes').value = data ? (data.notes || '') : '';
+            }
+            const m = document.getElementById(`modal-${type}`);
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeModal(type) {
+            const m = document.getElementById(`modal-${type}`);
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        function calcRefuel(changed) {
+            const l = parseFloat(document.getElementById('ref-liters').value);
+            const p = parseFloat(document.getElementById('ref-price').value);
+            const t = parseFloat(document.getElementById('ref-total').value);
+            if ((changed === 'liters' || changed === 'price') && l > 0 && p > 0) document.getElementById('ref-total').value = (l * p).toFixed(2);
+            else if (changed === 'total' && t > 0 && p > 0) document.getElementById('ref-liters').value = (t / p).toFixed(2);
+            else if (changed === 'total' && t > 0 && l > 0) document.getElementById('ref-price').value = (t / l).toFixed(3);
+        }
+
+        function saveRefuel(e) {
+            e.preventDefault();
+            const odo = parseInt(document.getElementById('ref-odo').value, 10);
+            appData.refuels.push({
+                id: 'r_' + Date.now(),
+                date: document.getElementById('ref-date').value,
+                odometer: odo,
+                liters: parseFloat(document.getElementById('ref-liters').value),
+                pricePerLiter: parseFloat(document.getElementById('ref-price').value),
+                total: parseFloat(document.getElementById('ref-total').value),
+                notes: document.getElementById('ref-notes').value.trim()
+            });
+            if (odo > appData.vehicle.odometer) appData.vehicle.odometer = odo;
+            saveData(); closeModal('refuel'); renderAll(); showToast('Rifornimento salvato');
+        }
+        function deleteRefuel(id) { appData.refuels = appData.refuels.filter(r => r.id !== id); saveData(); renderAll(); }
+
+        function saveMaintenance(e) {
+            e.preventDefault();
+            const odo = parseInt(document.getElementById('mnt-odo').value, 10);
+            appData.maintenance.push({
+                id: 'm_' + Date.now(),
+                category: document.getElementById('mnt-category').value,
+                date: document.getElementById('mnt-date').value,
+                odometer: odo,
+                cost: parseFloat(document.getElementById('mnt-cost').value),
+                notes: document.getElementById('mnt-notes').value.trim()
+            });
+            if (odo > appData.vehicle.odometer) appData.vehicle.odometer = odo;
+            saveData(); closeModal('maintenance'); renderAll(); showToast('Spesa registrata');
+        }
+        function deleteMaintenance(id) { appData.maintenance = appData.maintenance.filter(m => m.id !== id); saveData(); renderAll(); }
+
+        function saveDeadline(e) {
+            e.preventDefault();
+            const id = document.getElementById('dl-id').value;
+            const payload = { id: id || ('d_' + Date.now()), title: document.getElementById('dl-title').value.trim(), date: document.getElementById('dl-date').value, notes: document.getElementById('dl-notes').value.trim() };
+            if (id) { const i = appData.deadlines.findIndex(d => d.id === id); if (i !== -1) appData.deadlines[i] = payload; }
+            else appData.deadlines.push(payload);
+            saveData(); closeModal('deadline'); renderAll(); showToast('Scadenza salvata');
+        }
+        function deleteDeadline(id) { appData.deadlines = appData.deadlines.filter(d => d.id !== id); saveData(); renderAll(); }
+
+        function saveSettings(e) {
+            e.preventDefault();
+            appData.vehicle.name = document.getElementById('set-name').value.trim();
+            appData.vehicle.plate = document.getElementById('set-plate').value.trim().toUpperCase();
+            appData.vehicle.odometer = parseInt(document.getElementById('set-odometer').value, 10) || 0;
+            appData.vehicle.lastServiceKm = parseInt(document.getElementById('set-last-service').value, 10) || 0;
+            appData.vehicle.serviceIntervalKm = parseInt(document.getElementById('set-service-interval').value, 10) || 15000;
+            saveData(); renderAll(); showToast('Impostazioni aggiornate');
+        }
+
+        function exportData() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'opel-crossland-backup.json'; a.click();
+        }
+        function importData(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = (evt) => {
+                try { appData = JSON.parse(evt.target.result); saveData(); renderAll(); showToast('Backup importato'); }
+                catch { showToast('File non valido', 'error'); }
+            };
+            r.readAsText(f);
+        }
+
+        function getRefuelsWithConsumption() {
+            const sorted = [...appData.refuels].sort((a, b) => a.odometer - b.odometer);
+            return sorted.map((r, i) => {
+                const kmDiff = i > 0 ? r.odometer - sorted[i - 1].odometer : null;
+                return { ...r, kmPerL: (kmDiff > 0 && r.liters > 0) ? kmDiff / r.liters : null };
+            });
+        }
+
+        function renderAll() {
+            const v = appData.vehicle;
+            const yr = new Date().getFullYear().toString();
+            document.querySelectorAll('.current-year-label').forEach(el => el.textContent = yr);
+            document.getElementById('header-vehicle-subtitle').textContent = `${v.plate} • 1.5 Diesel`;
+            document.getElementById('dash-vehicle-name').textContent = v.name;
+            document.getElementById('dash-vehicle-plate').textContent = v.plate;
+            document.getElementById('dash-odometer').textContent = fmtNum(v.odometer);
+
+            const refCalc = getRefuelsWithConsumption();
+            const validC = refCalc.filter(r => r.kmPerL !== null);
+            const avg = validC.length ? validC.reduce((s, r) => s + r.kmPerL, 0) / validC.length : null;
+            document.getElementById('dash-avg-consumption').textContent = avg ? fmtNum(avg, 1) : '--';
+            document.getElementById('dash-avg-sub').textContent = validC.length ? `Su ${validC.length} intervalli` : 'Servono almeno 2 rifornimenti';
+
+            const fYr = appData.refuels.filter(r => r.date.startsWith(yr));
+            const mYr = appData.maintenance.filter(m => m.date.startsWith(yr));
+            const fTot = fYr.reduce((s, r) => s + r.total, 0);
+            const mTot = mYr.reduce((s, m) => s + m.cost, 0);
+            const lTot = fYr.reduce((s, r) => s + r.liters, 0);
+            document.getElementById('dash-year-total').textContent = fmtEuro(fTot + mTot);
+            document.getElementById('dash-year-breakdown').textContent = `Manutenzione: ${fmtEuro(mTot)}`;
+            document.getElementById('dash-fuel-year').textContent = fmtEuro(fTot);
+            document.getElementById('dash-liters-year').textContent = `${fmtNum(lTot, 1)} litri totali`;
+
+            // Tagliando
+            const last = v.lastServiceKm || 0;
+            const interval = v.serviceIntervalKm || 15000;
+            const next = last + interval;
+            const done = Math.max(0, v.odometer - last);
+            const pct = Math.min(100, Math.round((done / interval) * 100));
+            const rem = next - v.odometer;
+            document.getElementById('dash-service-bar').style.width = `${pct}%`;
+            document.getElementById('dash-service-pct').textContent = `${pct}%`;
+            document.getElementById('dash-service-last').textContent = `Ultimo: ${fmtNum(last)} km`;
+            document.getElementById('dash-service-next').textContent = `Prossimo: ${fmtNum(next)} km`;
+            document.getElementById('dash-service-status').textContent = rem > 0 ? `Mancano ${fmtNum(rem)} km al prossimo tagliando` : `Tagliando superato di ${fmtNum(Math.abs(rem))} km`;
+
+            // Costo al km
+            const allOdos = [...appData.refuels.map(r => r.odometer), ...appData.maintenance.map(m => m.odometer)];
+            const span = allOdos.length >= 2 ? Math.max(...allOdos) - Math.min(...allOdos) : 0;
+            const allCost = appData.refuels.reduce((s, r) => s + r.total, 0) + appData.maintenance.reduce((s, m) => s + m.cost, 0);
+            document.getElementById('dash-cost-per-km').textContent = span > 0 ? fmtNum(allCost / span, 2) : '--';
+
+            // Scadenze
+            const sortedDl = [...appData.deadlines].sort((a, b) => a.date.localeCompare(b.date));
+            if (sortedDl.length) {
+                const n = sortedDl[0], dLeft = getDaysUntil(n.date);
+                document.getElementById('dash-next-deadline-title').textContent = n.title;
+                document.getElementById('dash-next-deadline-date').textContent = dLeft < 0 ? `Scaduta da ${Math.abs(dLeft)} gg` : `Tra ${dLeft} giorni (${fmtDate(n.date)})`;
+            }
+            document.getElementById('dash-deadlines-list').innerHTML = sortedDl.slice(0, 4).map(d => {
+                const days = getDaysUntil(d.date), st = getDeadlineStatus(days);
+                return `<div class="p-3.5 rounded-xl bg-stone-50 dark:bg-slate-800/60 flex items-center justify-between gap-2">
+                    <div class="min-w-0"><p class="text-sm font-semibold truncate">${d.title}</p><p class="text-xs text-stone-500">${fmtDate(d.date)}</p></div>
+                    <span class="text-[11px] font-medium px-2.5 py-1 rounded-full ${st.cls}">${st.label}</span>
+                </div>`;
+            }).join('') || '<p class="text-sm text-stone-400">Nessuna scadenza.</p>';
+
+            document.getElementById('deadlines-grid').innerHTML = sortedDl.map(d => {
+                const days = getDaysUntil(d.date), st = getDeadlineStatus(days);
+                return `<div class="bg-white dark:bg-[#161920] rounded-2xl p-5 border border-stone-200/80 dark:border-slate-800 card-elegant space-y-2">
+                    <div class="flex justify-between items-start gap-2"><h4 class="font-semibold">${d.title}</h4><span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full ${st.cls}">${st.label}</span></div>
+                    <p class="text-sm text-stone-500">${fmtDate(d.date)}</p>
+                    ${d.notes ? `<p class="text-xs text-stone-400">${d.notes}</p>` : ''}
+                    <div class="flex justify-end pt-2"><button onclick="deleteDeadline('${d.id}')" class="text-xs text-rose-500 hover:underline">Elimina</button></div>
+                </div>`;
+            }).join('');
+
+            // Attività recenti
+            const rec = [...appData.refuels.map(r => ({ date: r.date, title: 'Rifornimento', amount: r.total })), ...appData.maintenance.map(m => ({ date: m.date, title: m.category, amount: m.cost }))].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+            document.getElementById('dash-recent-activity').innerHTML = rec.map(i => `<div class="flex justify-between text-sm"><span>${i.title} <span class="text-xs text-stone-400">${fmtDate(i.date)}</span></span><span class="font-semibold tabular-nums">${fmtEuro(i.amount)}</span></div>`).join('') || '<p class="text-sm text-stone-400">Nessuna attività ancora.</p>';
+
+            // Tabella rifornimenti
+            document.getElementById('refuels-table-body').innerHTML = [...refCalc].reverse().map(r => `
+                <tr>
+                    <td class="px-5 py-3">${fmtDate(r.date)}</td>
+                    <td class="px-5 py-3 tabular-nums">${fmtNum(r.odometer)}</td>
+                    <td class="px-5 py-3 tabular-nums">${fmtNum(r.liters, 2)}</td>
+                    <td class="px-5 py-3 tabular-nums">${fmtNum(r.pricePerLiter, 3)}</td>
+                    <td class="px-5 py-3 font-semibold tabular-nums">${fmtEuro(r.total)}</td>
+                    <td class="px-5 py-3 tabular-nums">${r.kmPerL ? fmtNum(r.kmPerL, 1) + ' km/l' : '--'}</td>
+                    <td class="px-5 py-3 text-stone-400">${r.notes || ''}</td>
+                    <td class="px-5 py-3 text-right"><button onclick="deleteRefuel('${r.id}')" class="text-xs text-rose-500 hover:underline">Elimina</button></td>
+                </tr>`).join('') || '<tr><td colspan="8" class="px-5 py-6 text-center text-stone-400">Nessun rifornimento registrato.</td></tr>';
+
+            // Manutenzione
+            document.getElementById('maintenance-filters').innerHTML = CATEGORIES.map(cat => `<button onclick="currentFilter='${cat}'; renderAll();" class="px-3.5 py-1.5 rounded-full text-xs font-medium ${currentFilter === cat ? 'bg-slate-900 dark:bg-gold-500 text-white' : 'bg-white dark:bg-[#161920] border border-stone-200 dark:border-slate-800'}">${cat}</button>`).join('');
+            const filteredM = currentFilter === 'Tutte' ? appData.maintenance : appData.maintenance.filter(m => m.category === currentFilter);
+            document.getElementById('maintenance-total').textContent = fmtEuro(filteredM.reduce((s, m) => s + m.cost, 0));
+            document.getElementById('maintenance-list').innerHTML = filteredM.map(m => `
+                <div class="bg-white dark:bg-[#161920] rounded-2xl p-5 border border-stone-200/80 dark:border-slate-800 card-elegant flex justify-between items-start gap-3">
+                    <div><span class="text-xs font-semibold text-gold-600 dark:text-gold-400 uppercase">${m.category}</span><p class="text-sm text-stone-500 mt-0.5">${fmtDate(m.date)} • ${fmtNum(m.odometer)} km</p>${m.notes ? `<p class="text-xs text-stone-400 mt-1">${m.notes}</p>` : ''}</div>
+                    <div class="text-right"><p class="font-semibold tabular-nums">${fmtEuro(m.cost)}</p><button onclick="deleteMaintenance('${m.id}')" class="text-xs text-rose-500 mt-2">Elimina</button></div>
+                </div>`).join('') || '<p class="text-sm text-stone-400">Nessuna spesa in questa categoria.</p>';
+
+            // Impostazioni
+            document.getElementById('set-name').value = v.name;
+            document.getElementById('set-plate').value = v.plate;
+            document.getElementById('set-odometer').value = v.odometer;
+            document.getElementById('set-last-service').value = v.lastServiceKm || 0;
+            document.getElementById('set-service-interval').value = v.serviceIntervalKm || 15000;
+        }
+
+        function renderCharts() {
+            const refCalc = getRefuelsWithConsumption();
+            const isDark = document.documentElement.classList.contains('dark');
+            const tickColor = isDark ? '#94a3b8' : '#78716c';
+            const c1 = document.getElementById('chart-consumption');
+            const c2 = document.getElementById('chart-fuel-cost');
+            if (!c1 || !c2) return;
+            if (consumptionChart) consumptionChart.destroy();
+            if (costChart) costChart.destroy();
+
+            consumptionChart = new Chart(c1, {
+                type: 'line',
+                data: {
+                    labels: refCalc.filter(r => r.kmPerL).map(r => fmtDate(r.date)),
+                    datasets: [{ label: 'km/l', data: refCalc.filter(r => r.kmPerL).map(r => Number(r.kmPerL.toFixed(1))), borderColor: '#b39052', backgroundColor: 'rgba(179,144,82,0.12)', fill: true, tension: 0.35 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickColor } }, y: { ticks: { color: tickColor } } } }
+            });
+
+            costChart = new Chart(c2, {
+                type: 'bar',
+                data: {
+                    labels: refCalc.map(r => fmtDate(r.date)),
+                    datasets: [{ label: '€', data: refCalc.map(r => r.total), backgroundColor: '#1e293b', borderRadius: 8 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickColor } }, y: { ticks: { color: tickColor } } } }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            renderAll();
+            switchTab('dashboard');
+        });
+    </script>
+</body>
+</html>
